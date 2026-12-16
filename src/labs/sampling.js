@@ -78,10 +78,10 @@ export function render(root, meta) {
     D.line(ctx, x0, yc, x1, yc, { color: 'rgba(255,255,255,0.14)', lw: 1.2 });
     const tx = (tt) => x0 + tt * pw, vy = (v) => yc - v * amp;
 
-    // Giriş sinyali ve (varsa) alias hayaleti
-    D.plot(ctx, (u) => xfn(u), { x: x0, y: yc, w: pw, amp, color: accent2, lw: 2.5, samples: 360, glow: 10, alpha: alias ? 0.85 : 1 });
+    // Giriş sinyali ve (varsa) alias hayaleti (amp negatif: +1 yukarı, vy ile uyumlu)
+    D.plot(ctx, (u) => xfn(u), { x: x0, y: yc, w: pw, amp: -amp, color: accent2, lw: 2.5, samples: 360, glow: 10, alpha: alias ? 0.85 : 1 });
     if (alias) {
-      D.plot(ctx, (u) => aliasFn(u), { x: x0, y: yc, w: pw, amp, color: red, lw: 2.4, samples: 360, dash: [8, 6], glow: 8, alpha: 0.95 });
+      D.plot(ctx, (u) => aliasFn(u), { x: x0, y: yc, w: pw, amp: -amp, color: red, lw: 2.4, samples: 360, dash: [8, 6], glow: 8, alpha: 0.95 });
     }
 
     // Örnekler ve tutulan (ZOH) çıkış
@@ -139,17 +139,17 @@ export function render(root, meta) {
     const Q = { x: 940, y: 20, w: 314, h: 356 };
     D.panel(ctx, Q.x, Q.y, Q.w, Q.h, { fill: 'rgba(5,10,20,0.62)', stroke: 'rgba(255,255,255,0.09)', r: 17 });
     D.text(ctx, 'KUANTİZASYON TRANSFERİ', Q.x + 16, Q.y + 24, { size: 11, family: 'mono', weight: 600, color: accent, ls: 1.3 });
-    D.text(ctx, quant ? `${L} seviye · Δ = ${fmtNum(delta, 3)}` : 'Kapalı — e(t) = 0', Q.x + 16, Q.y + 43, { size: 11.3, family: 'mono', color: 'rgba(214,229,248,0.62)' });
-    const sq = 186, qx = Q.x + (Q.w - sq) / 2, qy = Q.y + 56;
+    D.text(ctx, quant ? `${L} seviye · Δ = ${fmtNum(delta, 3)}` : 'Kapalı — e(t) = 0', Q.x + 16, Q.y + 42, { size: 11.2, family: 'mono', color: 'rgba(214,229,248,0.62)' });
+    const sq = 166, qx = Q.x + (Q.w - sq) / 2, qy = Q.y + 74;
     // kutu & eksenler
-    D.panel(ctx, qx - 20, qy - 8, sq + 40, sq + 34, { fill: 'rgba(255,255,255,0.025)', stroke: 'rgba(255,255,255,0.07)', r: 12 });
+    D.panel(ctx, qx - 20, qy - 16, sq + 40, sq + 42, { fill: 'rgba(255,255,255,0.025)', stroke: 'rgba(255,255,255,0.07)', r: 12 });
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
     for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(qx + (sq * i) / 4, qy); ctx.lineTo(qx + (sq * i) / 4, qy + sq); ctx.stroke(); ctx.beginPath(); ctx.moveTo(qx, qy + (sq * i) / 4); ctx.lineTo(qx + sq, qy + (sq * i) / 4); ctx.stroke(); }
     ctx.restore();
     D.line(ctx, qx, qy + sq, qx + sq + 8, qy + sq, { color: 'rgba(255,255,255,0.3)', lw: 1.3 });
-    D.line(ctx, qx, qy + sq, qx, qy - 8, { color: 'rgba(255,255,255,0.3)', lw: 1.3 });
-    D.text(ctx, 'giriş x', qx + sq, qy + sq + 20, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
-    D.text(ctx, 'çıkış q(x)', qx - 12, qy - 8, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.5)' });
+    D.line(ctx, qx, qy + sq, qx, qy - 6, { color: 'rgba(255,255,255,0.3)', lw: 1.3 });
+    D.text(ctx, 'giriş x', qx + sq, qy + sq + 18, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.52)', align: 'right' });
+    D.text(ctx, 'çıkış q(x)', qx + 6, qy - 4, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.52)' });
     const mx = (v) => qx + ((v + 1) / 2) * sq, my = (v) => qy + sq - ((v + 1) / 2) * sq;
     D.line(ctx, mx(-1), my(-1), mx(1), my(1), { color: 'rgba(255,255,255,0.22)', lw: 1.4, dash: [4, 4] });
     // Basamak eğrisi
@@ -182,7 +182,7 @@ export function render(root, meta) {
     D.line(ctx, ex0, eyc, ex1, eyc, { color: 'rgba(255,255,255,0.12)', lw: 1 });
     D.line(ctx, ex0, eyc - eAmp, ex1, eyc - eAmp, { color: 'rgba(255,255,255,0.08)', lw: 1, dash: [3, 4] });
     D.line(ctx, ex0, eyc + eAmp, ex1, eyc + eAmp, { color: 'rgba(255,255,255,0.08)', lw: 1, dash: [3, 4] });
-    D.plot(ctx, (u) => quant ? (quantize(xfn(u), bits) - xfn(u)) / delta * 2 : 0, { x: ex0, y: eyc, w: ew, amp: eAmp, color: violet, lw: 2.2, samples: 360, glow: 6 });
+    D.plot(ctx, (u) => quant ? (quantize(xfn(u), bits) - xfn(u)) / delta * 2 : 0, { x: ex0, y: eyc, w: ew, amp: -eAmp, color: violet, lw: 2.2, samples: 360, glow: 6 });
     D.text(ctx, quant ? `hata sınırı ±Δ/2 = ±${fmtNum(delta / 2, 3)}` : 'kuantizasyon kapalı: yalnızca örnekleme hatası', ex1, Q.y + Q.h - 6, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
 
     // ---------- Alt panel: spektrum kopyaları + formül ----------

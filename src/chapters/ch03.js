@@ -274,10 +274,13 @@ function scene3(E) {
     D.plot(ctx, fn, { x: x0, y: rd.y, w, amp: rd.amp, color: rd.col, lw: i === 2 ? 2.8 : 2.4, samples: i === 2 ? 520 : 300, glow: i === 2 ? 12 : 7 });
     ctx.restore();
   });
-  // overmod uyarı kutusu
-  D.panel(ctx, x0 + w - 360, L.y + 20, 360, 48, { fill: over ? 'rgba(40,10,10,0.88)' : 'rgba(8,22,16,0.86)', stroke: withAlpha(over ? RED : GR, 0.5), r: 12 });
-  D.circle(ctx, x0 + w - 334, L.y + 44, 5, { fill: over ? RED : GR });
-  D.text(ctx, over ? 'm > 1 · AŞIRI MODÜLASYON: zarf kesiliyor, ses bozuluyor' : 'm < 1 · zarf bozulmadan mesajı taşıyor', x0 + w - 320, L.y + 48, { size: 12.5, family: 'mono', weight: 600, color: over ? '#ffc1ba' : '#b8f5d2' });
+  // overmod uyarı kutusu — metin genişliğine tam sığar, sol panel içinde kalır
+  const warnTxt = over ? 'm > 1 · AŞIRI MODÜLASYON: zarf kesiliyor, ses bozuluyor' : 'm < 1 · zarf bozulmadan mesajı taşıyor';
+  const warnW = over ? 464 : 368;
+  const warnX = L.x + L.w - 22 - warnW;
+  D.panel(ctx, warnX, L.y + 18, warnW, 44, { fill: over ? 'rgba(40,10,10,0.88)' : 'rgba(8,22,16,0.86)', stroke: withAlpha(over ? RED : GR, 0.5), r: 12 });
+  D.circle(ctx, warnX + 18, L.y + 40, 4.5, { fill: over ? RED : GR });
+  D.text(ctx, warnTxt, warnX + 32, L.y + 44, { size: 11.6, family: 'mono', weight: 600, color: over ? '#ffc1ba' : '#b8f5d2', maxWidth: warnW - 44 });
   // m göstergesi
   D.panel(ctx, L.x + 22, L.y + 442, 250, 78, { fill: 'rgba(8,13,24,0.86)', stroke: withAlpha(over ? RED : b, 0.4), r: 14 });
   D.text(ctx, 'MODÜLASYON İNDEKSİ', L.x + 38, L.y + 468, { size: 9.8, family: 'mono', weight: 600, color: over ? '#ffc1ba' : b, ls: 0.7 });
@@ -475,7 +478,7 @@ function scene5(E) {
     const s = mod(t * 0.5 + k / 5, 1);
     D.line(ctx, mx + 22, my + 110 + k * 12, mx + mw - 22, my + 110 + k * 12, { color: withAlpha(a, 0.3 + 0.35 * Math.sin(s * Math.PI)), lw: 2.2 });
   }
-  D.text(ctx, 'her kanal farklı taşıyıcıya', mx + mw / 2, my + 162, { size: 10.2, family: 'mono', color: 'rgba(212,226,246,0.58)', align: 'center' });
+  D.text(ctx, 'her kanal farklı taşıyıcıya', mx + mw / 2, my + mh + 20, { size: 10.2, family: 'mono', color: 'rgba(212,226,246,0.58)', align: 'center' });
   // giriş bağlantı çizgileri
   ctx.save();
   for (let i = 0; i < 12; i++) {
@@ -488,8 +491,8 @@ function scene5(E) {
   ctx.restore();
 
   // Çıkış: 48 kHz grup spektrumu
-  const gx0 = 640, gx1 = 1480, gy = 408, gw = gx1 - gx0, nCh = 12, chW = gw / nCh;
-  D.text(ctx, 'ÇIKIŞ — FREKANS EKSENİNDE GRUP (48 kHz)', gx0, 286, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 1.1 });
+  const gx0 = 640, gx1 = 1480, gy = 432, gw = gx1 - gx0, nCh = 12, chW = gw / nCh;
+  D.text(ctx, 'ÇIKIŞ — FREKANS EKSENİNDE GRUP (48 kHz)', gx0, 260, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 1.1 });
   // bağlantı oku mux → grup
   D.arrow(ctx, mx + mw + 14, 412, gx0 - 14, 412, { color: a, lw: 3.4, head: 12 });
   for (let k = 0; k < 3; k++) D.glowDot(ctx, lerp(mx + mw + 18, gx0 - 18, mod(t * 0.7 + k / 3, 1)), 412, 4, CH_COLS[(k * 4) % 12], 12, 0.9);

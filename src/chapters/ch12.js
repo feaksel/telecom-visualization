@@ -214,7 +214,7 @@ function scene2(E) {
     if (s < 0.5) { const f = s / 0.5; D.glowDot(ctx, lerp(gnb.x + 28, ris.x - 2, f), lerp(gnb.y + 8, ris.y + 54, f), 4, PK, 10, 0.9 * Math.min(1, f * 6, (1 - f) * 6)); }
     else { const f = (s - 0.5) / 0.5, bp = bz(f); D.glowDot(ctx, bp[0], bp[1], 4, GR, 10, 0.9 * Math.min(1, f * 6, (1 - f) * 6)); }
   }
-  D.tag(ctx, R.x + 520, R.y + 344, 'LOS yok → RIS hüzneyi kullanıcıya yansıtır', { color: '#dff8ea', bg: 'rgba(8,13,24,0.92)', border: withAlpha(GR, 0.3), size: 10.6, align: 'center', upper: false, ls: 0.1 });
+  D.tag(ctx, R.x + 520, R.y + 344, 'LOS yok → RIS hüzmeyi kullanıcıya yansıtır', { color: '#dff8ea', bg: 'rgba(8,13,24,0.92)', border: withAlpha(GR, 0.3), size: 10.6, align: 'center', upper: false, ls: 0.1 });
   // ISAC algılama: drone ve koni
   const drx = R.x + 748, dry = R.y + 126;
   D.line(ctx, drx - 24, dry, drx, dry, { color: 'rgba(230,240,252,0.8)', lw: 2 }); D.line(ctx, drx + 24, dry, drx, dry, { color: 'rgba(230,240,252,0.8)', lw: 2 }); D.circle(ctx, drx, dry, 6, { fill: '#fff' });
@@ -228,8 +228,9 @@ function scene2(E) {
   D.text(ctx, 'HAPS / LEO uydu', R.x + 766, R.y + 176, { size: 12, family: 'mono', weight: 600, color: CY, align: 'center' });
   D.text(ctx, 'kapsanmayan bölgeye geniş kapsama', R.x + 766, R.y + 194, { size: 9.6, family: 'mono', color: 'rgba(212,227,246,0.6)', align: 'center' });
   // AI-native çipi
-  D.panel(ctx, R.x + 692, R.y + 228, 172, 44, { fill: D.mix('#081019', VI, 0.16), stroke: withAlpha(VI, 0.5), r: 11 });
-  D.text(ctx, 'AI-native döngü: algıla → öğren → yönet', R.x + 778, R.y + 255, { size: 9.6, family: 'mono', weight: 600, color: '#e6dcff', align: 'center' });
+  D.panel(ctx, R.x + 668, R.y + 224, 196, 54, { fill: D.mix('#081019', VI, 0.16), stroke: withAlpha(VI, 0.5), r: 12 });
+  D.text(ctx, 'AI-native döngü', R.x + 766, R.y + 246, { size: 11.5, family: 'mono', weight: 600, color: '#e6dcff', align: 'center' });
+  D.text(ctx, 'algıla → öğren → yönet', R.x + 766, R.y + 264, { size: 9.8, family: 'mono', color: 'rgba(220,210,255,0.78)', align: 'center' });
   // gerçeklik payı
   D.panel(ctx, R.x + 584, R.y + 430, 302, 86, { fill: 'rgba(8,13,24,0.9)', stroke: withAlpha(RED, 0.24), r: 13 });
   D.text(ctx, 'GERÇEKÇİLİK PAYI', R.x + 600, R.y + 454, { size: 10, family: 'mono', weight: 600, color: '#ffb1ba', ls: 0.8 });
@@ -255,9 +256,9 @@ function scene3(E) {
   D.line(ctx, cx, cy, cx + RB * 0.66, cy + RB * 0.66, { color: 'rgba(255,255,255,0.14)', lw: 1.4 });
   D.text(ctx, '|0⟩', cx, cy - RB - 22, { size: 16, family: 'mono', weight: 600, color: CY, align: 'center' });
   D.text(ctx, '|1⟩', cx, cy + RB + 32, { size: 16, family: 'mono', weight: 600, color: PK, align: 'center' });
-  // durum vektörü
+  // durum vektörü (|0⟩ üstte θ=0, |1⟩ altta θ=π)
   const th = 0.65 + 0.5 * Math.sin(t * 0.55), ph = 0.6 + 0.45 * Math.sin(t * 0.37 + 1);
-  const vx = cx + RB * Math.sin(th) * Math.cos(ph), vy = cy + RB * Math.cos(th), vz = RB * Math.sin(th) * Math.sin(ph) * 0.45;
+  const vx = cx + RB * Math.sin(th) * Math.cos(ph), vy = cy - RB * Math.cos(th);
   D.line(ctx, cx, cy, cx + vx - cx, cy + (vy - cy) * 0.72, { color: 'rgba(255,255,255,0.2)', lw: 1.4, dash: [4, 4] });
   ctx.save(); ctx.shadowColor = a; ctx.shadowBlur = 20; ctx.strokeStyle = a; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + (vx - cx), cy + (vy - cy) * 0.84); ctx.stroke(); ctx.restore();

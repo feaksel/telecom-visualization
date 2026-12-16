@@ -163,18 +163,18 @@ export function render(root, meta) {
       ['BER (teorik)', fmtSci(ber), ber > 1e-4 ? '#ff9d91' : green],
     ];
     rows.forEach(([lab, val, col], i) => {
-      const yy = L.y + 180 + i * 38;
-      D.text(ctx, lab, ix0, yy, { size: 11.5, family: 'mono', color: 'rgba(204,220,242,0.52)' });
-      D.text(ctx, val, ix0 + iw, yy + 14, { size: 16.5, family: 'mono', weight: 600, color: col, align: 'right' });
+      const yy = L.y + 174 + i * 35;
+      D.text(ctx, lab, ix0, yy, { size: 11.2, family: 'mono', color: 'rgba(204,220,242,0.52)' });
+      D.text(ctx, val, ix0 + iw, yy + 13, { size: 16, family: 'mono', weight: 600, color: col, align: 'right' });
     });
     // Lejant
-    D.circle(ctx, ix0 + 5, L.y + 386, 4, { fill: '#f8fbff' });
-    D.text(ctx, 'ideal sembol', ix0 + 16, L.y + 390, { size: 11, family: 'mono', color: 'rgba(212,226,246,0.6)' });
-    D.circle(ctx, ix0 + 5, L.y + 406, 4, { fill: accent2, alpha: 0.75 });
-    D.text(ctx, 'alınan örnek', ix0 + 16, L.y + 410, { size: 11, family: 'mono', color: 'rgba(212,226,246,0.6)' });
-    D.circle(ctx, ix0 + 5, L.y + 426, 4.5, { fill: '#ff3b4f' });
-    D.text(ctx, 'karar hatası', ix0 + 16, L.y + 430, { size: 11, family: 'mono', color: 'rgba(212,226,246,0.6)' });
-    D.paragraph(ctx, 'Noktalar birbirine yaklaştıkça aynı gürültü bulutu karar sınırlarını aşar. Gray eşleme, en olası hataları tek bit hatasına çevirir.', ix0, L.y + 446, iw, { size: 11.8, weight: 500, color: 'rgba(208,224,244,0.62)', lh: 1.42, maxLines: 3 });
+    D.circle(ctx, ix0 + 5, L.y + 366, 4, { fill: '#f8fbff' });
+    D.text(ctx, 'ideal sembol', ix0 + 16, L.y + 370, { size: 11, family: 'mono', color: 'rgba(212,226,246,0.6)' });
+    D.circle(ctx, ix0 + 5, L.y + 385, 4, { fill: accent2, alpha: 0.75 });
+    D.text(ctx, 'alınan örnek', ix0 + 16, L.y + 389, { size: 11, family: 'mono', color: 'rgba(212,226,246,0.6)' });
+    D.circle(ctx, ix0 + 5, L.y + 404, 4.5, { fill: '#ff3b4f' });
+    D.text(ctx, 'karar hatası', ix0 + 16, L.y + 408, { size: 11, family: 'mono', color: 'rgba(212,226,246,0.6)' });
+    D.paragraph(ctx, 'Noktalar yaklaştıkça gürültü karar sınırlarını aşar. Gray eşleme hataları tek bite indirger.', ix0, L.y + 428, iw, { size: 11.4, weight: 500, color: 'rgba(208,224,244,0.62)', lh: 1.4, maxLines: 3 });
 
     // ================= SAĞ ÜST: BER EĞRİLERİ =================
     const RT = { x: 740, y: 20, w: 516, h: 304 };
@@ -237,8 +237,8 @@ export function render(root, meta) {
     D.text(ctx, 'P_s ≈ 4(1 − 1/√M) · Q( √(3·Es / ((M−1)·N₀)) )', RB.x + 18, RB.y + 54, { size: 16.5, family: 'mono', weight: 500, color: '#f4f8fd' });
     D.text(ctx, 'P_b ≈ P_s / log₂M  ·  Gray: komşu noktalar arasında 1 bit fark', RB.x + 18, RB.y + 78, { size: 11.4, family: 'mono', color: 'rgba(212,226,246,0.6)' });
     const warn = ser > 0.02;
-    D.text(ctx, warn ? '⚠ Bu Es/N₀’da bulut karar sınırlarını aşıyor: kademeyi düşürün.' : '✓ Bulut karar bölgelerinin içinde: bu kademe güvenilir.', RB.x + 18, RB.y + 108, { size: 13.4, family: 'body', weight: 600, color: warn ? '#ff9d91' : green });
-    D.text(ctx, 'AMC: kanal iyiyken kademe yükselir, kötüleşince düşer — hız değil, önce bağlantı korunur.', RB.x + 18, RB.y + 134, { size: 12.5, family: 'body', color: 'rgba(208,224,244,0.66)' });
+    D.text(ctx, warn ? '⚠ Bu Es/N₀’da bulut karar sınırlarını aşıyor: kademeyi düşürün.' : '✓ Bulut karar bölgelerinin içinde: bu kademe güvenilir.', RB.x + 18, RB.y + 104, { size: 13.2, family: 'body', weight: 600, color: warn ? '#ff9d91' : green, maxWidth: RB.w - 36 });
+    D.paragraph(ctx, 'AMC: kanal iyiyken kademe yükselir, kötüleşince düşer — hız değil, önce bağlantı korunur.', RB.x + 18, RB.y + 126, RB.w - 36, { size: 12, color: 'rgba(208,224,244,0.66)', lh: 1.38, maxLines: 2 });
   }
 
   let raf = 0; const t0 = performance.now();

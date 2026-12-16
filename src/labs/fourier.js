@@ -77,7 +77,8 @@ export function render(root, meta) {
     }
     const rms = Math.sqrt(err2 / M);
     const idealRms = Math.sqrt(Array.from({ length: M }, (_, i) => K.ideal((i / M) * Math.PI * 2) ** 2).reduce((a, b) => a + b, 0) / M);
-    return { overshoot: Math.max(0, (maxV / Math.max(0.001, maxIdeal) - 1) * 100), rmsPct: (rms / idealRms) * 100, maxV };
+    const jump = state.kind === 'tri' ? maxIdeal : 2 * maxIdeal; // kare/testere sıçrama yüksekliği Δ = 2
+    return { overshoot: Math.max(0, ((maxV - maxIdeal) / Math.max(0.001, jump)) * 100), rmsPct: (rms / idealRms) * 100, maxV };
   };
 
   function draw(t) {
@@ -107,12 +108,12 @@ export function render(root, meta) {
     ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.moveTo(x0, yc); ctx.lineTo(x1, yc); ctx.stroke();
     ctx.restore();
     const phaseOf = (u) => D.TAU * (u * 2) - t * 0.9;
-    // İdeal hedef (kesikli)
-    D.plot(ctx, (u) => K.ideal(phaseOf(u)), { x: x0, y: yc, w: wPlot, amp, color: 'rgba(226,236,250,0.42)', lw: 1.8, dash: [5, 6], samples: 320 });
+    // İdeal hedef (kesikli; amp negatif: +1 yukarı)
+    D.plot(ctx, (u) => K.ideal(phaseOf(u)), { x: x0, y: yc, w: wPlot, amp: -amp, color: 'rgba(226,236,250,0.42)', lw: 1.8, dash: [5, 6], samples: 320 });
     // İlk birkaç harmoniğin soluk izleri
     const shown = terms.slice(0, 4);
     shown.forEach((c, idx) => {
-      D.plot(ctx, (u) => c.a * Math.sin(c.n * phaseOf(u)), { x: x0, y: yc, w: wPlot, amp, color: idx === 0 ? amber : accent, lw: 1.3, alpha: 0.3 - idx * 0.04, samples: 260 });
+      D.plot(ctx, (u) => c.a * Math.sin(c.n * phaseOf(u)), { x: x0, y: yc, w: wPlot, amp: -amp, color: idx === 0 ? amber : accent, lw: 1.3, alpha: 0.3 - idx * 0.04, samples: 260 });
     });
     // Bileşke (gürültülü)
     const noiseAmt = state.noise / 100;
@@ -121,7 +122,7 @@ export function render(root, meta) {
       const v = sumTerms(state.kind, state.N, ph);
       const nz = noiseAmt * 0.5 * sampleNoise(u * 760 + t * 140);
       return D.clamp(v + nz, -1.75, 1.75);
-    }, { x: x0, y: yc, w: wPlot, amp, color: accent2, lw: 2.8, glow: 14, samples: 420 });
+    }, { x: x0, y: yc, w: wPlot, amp: -amp, color: accent2, lw: 2.8, glow: 14, samples: 420 });
     // Efsane
     const lx = P1.x + 22, ly = P1.y + P1.h - 18;
     D.line(ctx, lx, ly, lx + 18, ly, { color: 'rgba(226,236,250,0.5)', lw: 1.8, dash: [4, 4] });

@@ -221,33 +221,37 @@ function scene2(E) {
 function scene3(E) {
   const { ctx, u, t, accent: a, accent2: b } = E;
   E.header('Işık Hızında Bir Dalga', 'Elektrik ve manyetik alan birbirini besleyerek boşlukta ışık hızıyla ilerler. E ⊥ B ⊥ k.');
-  const baseY = 468, x0 = 90, x1 = 1510, w = x1 - x0, ampE = 162, ampB = 96;
+  const baseY = 460, x0 = 90, x1 = 1510, w = x1 - x0, ampE = 104, ampB = 72;
   // panel çerçevesi
-  D.panel(ctx, 44, 214, 1512, 400, { fill: 'rgba(5,10,20,0.5)', stroke: 'rgba(255,255,255,0.07)', r: 22 });
+  D.panel(ctx, 44, 214, 1512, 396, { fill: 'rgba(5,10,20,0.5)', stroke: 'rgba(255,255,255,0.07)', r: 22 });
   D.line(ctx, x0, baseY, x1, baseY, { color: 'rgba(255,255,255,0.22)', lw: 1.6 });
   D.arrow(ctx, x1 - 60, baseY + 26, x1, baseY + 26, { color: CY, lw: 2.4, head: 10 });
   D.text(ctx, 'yayılma yönü k →', x1, baseY + 48, { size: 12.5, family: 'mono', weight: 600, color: CY, align: 'right' });
-  // eksen etiketleri
-  D.text(ctx, 'x', x1 + 2, baseY - 10, { size: 12, family: 'mono', color: 'rgba(206,222,244,0.5)' });
-  D.text(ctx, 'E (y)', x0 + 2, baseY - ampE - 22, { size: 13.5, family: 'mono', weight: 600, color: a });
-  D.text(ctx, 'B (z)', x0 + 2, baseY + 66, { size: 13.5, family: 'mono', weight: 600, color: b });
-  D.text(ctx, 'derinlik', x0 + 70, baseY + 66, { size: 11, family: 'mono', color: 'rgba(206,222,244,0.42)' });
+  // eksen etiketi
+  D.text(ctx, 'x', x1 + 6, baseY + 4, { size: 12, family: 'mono', color: 'rgba(206,222,244,0.5)' });
   const cycles = 2.4, k = TAU * cycles / w;
   const phaseAt = (x) => k * (x - x0) - t * 1.55;
   // B alanı (önce arkada)
-  const bxOff = -0.56, byOff = -0.5;
+  const bxOff = -0.52, byOff = -0.48;
   ctx.save(); ctx.lineCap = 'round';
   for (let x = x0; x <= x1; x += 12) {
     const v = Math.sin(phaseAt(x)) * ampB;
     if (Math.abs(v) < 1.5) continue;
-    const yy = baseY - 20;
+    const yy = baseY;
     const ex = x + bxOff * v, ey = yy + byOff * v;
-    ctx.strokeStyle = withAlpha(b, 0.22 + 0.3 * Math.abs(Math.sin(phaseAt(x)))); ctx.lineWidth = 2.2;
+    ctx.strokeStyle = withAlpha(b, 0.24 + 0.32 * Math.abs(Math.sin(phaseAt(x)))); ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(ex, ey); ctx.stroke();
   }
   ctx.restore();
-  // B zarf eğrisi
-  D.plot(ctx, (uu) => Math.sin(TAU * cycles * uu - t * 1.55), { x: x0 + bxOff * ampB * 0.0, y: baseY - 20, w, amp: byOff * ampB, color: b, lw: 2.6, alpha: 0.85, samples: 280, glow: 10 });
+  // B zarf eğrisi (tam B vektör uçlarından geçer)
+  ctx.save(); ctx.strokeStyle = b; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.85; ctx.shadowColor = b; ctx.shadowBlur = 10;
+  ctx.beginPath();
+  for (let i = 0; i <= 260; i++) {
+    const x = x0 + (w * i) / 260, v = Math.sin(phaseAt(x)) * ampB;
+    const ex = x + bxOff * v, ey = baseY + byOff * v;
+    if (i === 0) ctx.moveTo(ex, ey); else ctx.lineTo(ex, ey);
+  }
+  ctx.stroke(); ctx.restore();
   // E alanı
   ctx.save(); ctx.lineCap = 'round';
   for (let x = x0; x <= x1; x += 12) {
@@ -259,11 +263,13 @@ function scene3(E) {
   }
   ctx.restore();
   D.plot(ctx, (uu) => Math.sin(TAU * cycles * uu - t * 1.55), { x: x0, y: baseY, w, amp: -ampE, color: a, lw: 3.8, samples: 300, glow: 18 });
-  // Poynting vektörü oku (üstte sağa)
-  const sy = 256;
-  D.arrow(ctx, 1120, sy, 1320, sy, { color: CY, lw: 4.2, head: 14 });
-  D.text(ctx, 'S = (E × B) / μ₀', 1150, sy - 18, { size: 15, family: 'mono', weight: 600, color: CY, align: 'center' });
-  D.text(ctx, 'enerji akışı', 1350, sy + 4, { size: 12.5, family: 'mono', color: 'rgba(212,228,247,0.6)' });
+  D.tag(ctx, 74, 588, 'E (y) · dikey elektrik alan', { color: a, bg: 'rgba(8,13,24,0.92)', border: withAlpha(a, 0.34), size: 11, upper: false, ls: 0.15 });
+  D.tag(ctx, 306, 588, 'B (z) · yatay manyetik alan', { color: b, bg: 'rgba(8,13,24,0.92)', border: withAlpha(b, 0.34), size: 11, upper: false, ls: 0.15 });
+  // Poynting vektörü oku (üst orta — sağ/sol kartlardan tamamen bağımsız)
+  const sy = 278;
+  D.arrow(ctx, 730, sy, 970, sy, { color: CY, lw: 3.6, head: 12 });
+  D.text(ctx, 'S = (E × B) / μ₀', 850, sy - 16, { size: 15, family: 'mono', weight: 600, color: CY, align: 'center' });
+  D.text(ctx, 'enerji akışı (Poynting vektörü)', 850, sy + 20, { size: 11.5, family: 'mono', color: 'rgba(212,228,247,0.62)', align: 'center' });
 
   // Üst sol: hız kartı
   D.panel(ctx, 74, 236, 428, 104, { fill: 'rgba(8,13,24,0.8)', stroke: withAlpha(a, 0.25), r: 16 });

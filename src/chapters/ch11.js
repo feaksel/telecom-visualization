@@ -334,7 +334,7 @@ function scene4(E) {
     D.tag(ctx, ex + 4, ey, c, { color: 'rgba(226,238,252,0.82)', bg: 'rgba(255,255,255,0.045)', border: 'rgba(255,255,255,0.1)', size: 10.2, upper: false, ls: 0.1, padX: 8, padY: 6 });
     ex += w + 3;
   });
-  D.text(ctx, 'Cihaz hem başkalarını bozmamalı (emisyon) hem de dış alanlara dayanıklı olmalı (bağışıklık).', M.x + 24, M.y + M.h - 14, { size: 11.5, family: 'body', color: 'rgba(212,227,246,0.58)' });
+  D.paragraph(ctx, 'Cihaz hem başkalarını bozmamalı (emisyon) hem de dış alanlara dayanıklı olmalı (bağışıklık).', M.x + 24, M.y + M.h - 38, M.w - 48, { size: 11, color: 'rgba(212,227,246,0.58)', lh: 1.38, maxLines: 2 });
 
   // Sağ: Enerji
   const R = { x: 1068, y: 214, w: 488, h: 546 };

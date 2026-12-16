@@ -15,10 +15,10 @@ function scene1(E) {
   const A = { x: 44, y: 214, w: 900, h: 166 };
   D.panel(ctx, A.x, A.y, A.w, A.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'A · DÜZ ÇİFT (TEK UÇLU): GÜRÜLTÜ SİNYALE BİNER', A.x + 20, A.y + 28, { size: 10.6, family: 'mono', weight: 600, color: RED, ls: 1.0 });
-  const wy = A.y + 92;
+  const wy = A.y + 102;
   // gürültü kaynağı
-  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.5 - k * 0.13; ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(336, wy, 20 + k * 14 + mod(t * 16 + k * 8, 14), -0.9, 0.9); ctx.stroke(); ctx.restore(); }
-  D.text(ctx, 'gürültü kaynağı', 336, wy - 56, { size: 10.5, family: 'mono', color: RED, align: 'center' });
+  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.5 - k * 0.13; ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(336, wy, 18 + k * 12 + mod(t * 16 + k * 8, 12), -0.9, 0.9); ctx.stroke(); ctx.restore(); }
+  D.text(ctx, 'gürültü kaynağı', 336, A.y + 52, { size: 10.2, family: 'mono', color: RED, align: 'center' });
   D.line(ctx, A.x + 34, wy, A.x + 370, wy, { color: 'rgba(230,240,252,0.55)', lw: 2.4 });
   D.line(ctx, A.x + 34, wy + 36, A.x + 370, wy + 36, { color: 'rgba(230,240,252,0.22)', lw: 2 });
   D.text(ctx, 'V+', A.x + 40, wy - 12, { size: 11, family: 'mono', weight: 600, color: AM });
@@ -33,15 +33,15 @@ function scene1(E) {
   const B = { x: 44, y: 396, w: 900, h: 166 };
   D.panel(ctx, B.x, B.y, B.w, B.h, { fill: 'rgba(5,10,20,0.56)', stroke: withAlpha(GR, 0.24), r: 20 });
   D.text(ctx, 'B · BURGULU ÇİFT + DİFERANSİYEL ALICI: ORTAK MOD GÜRÜLTÜ SİLİNİR', B.x + 20, B.y + 28, { size: 10.6, family: 'mono', weight: 600, color: GR, ls: 0.9 });
-  const by = B.y + 92, lx0 = B.x + 30, lx1 = B.x + 356;
+  const by = B.y + 102, lx0 = B.x + 30, lx1 = B.x + 356;
   // iki burgulu tel
   for (let k = 0; k < 2; k++) {
     D.plot(ctx, (uu) => Math.sin(uu * TAU * 6 + k * Math.PI), { x: lx0, y: by, w: lx1 - lx0, amp: 13, color: k === 0 ? AM : CY, lw: 2.6, samples: 220, glow: 5 });
   }
   // gürültü oku iki tele de eşit
-  D.arrow(ctx, (lx0 + lx1) / 2, by - 46, (lx0 + lx1) / 2, by - 16, { color: RED, lw: 2.2, head: 8 });
-  D.arrow(ctx, (lx0 + lx1) / 2 + 4, by - 46, (lx0 + lx1) / 2 + 4, by + 16, { color: RED, lw: 2.2, head: 8 });
-  D.text(ctx, 'gürültü ikisine de eşit biner', (lx0 + lx1) / 2, by - 56, { size: 10.5, family: 'mono', weight: 600, color: RED, align: 'center' });
+  D.arrow(ctx, (lx0 + lx1) / 2, by - 36, (lx0 + lx1) / 2, by - 14, { color: RED, lw: 2.2, head: 7 });
+  D.arrow(ctx, (lx0 + lx1) / 2 + 5, by - 36, (lx0 + lx1) / 2 + 5, by + 14, { color: RED, lw: 2.2, head: 7 });
+  D.text(ctx, 'gürültü ikisine de eşit biner', (lx0 + lx1) / 2, B.y + 52, { size: 10.2, family: 'mono', weight: 600, color: RED, align: 'center' });
   // diferansiyel yükselteç
   const dx = B.x + 384;
   ctx.save(); ctx.strokeStyle = CY; ctx.fillStyle = 'rgba(73,198,184,0.12)'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
@@ -327,47 +327,39 @@ function scene4(E) {
   const R = { x: 664, y: 214, w: 892, h: 292 };
   D.panel(ctx, R.x, R.y, R.w, R.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'PoE — VERİ + DC GÜÇ AYNI ÇİFTLERDE', R.x + 22, R.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 1.0 });
-  // PSE
-  const pse = { x: R.x + 30, y: R.y + 68, w: 130, h: 168 }, pd = { x: R.x + 700, y: R.y + 68, w: 152, h: 168 };
+  // PSE & PD — alttaki 802.3 kartlarından tamamen bağımsız
+  const pse = { x: R.x + 30, y: R.y + 56, w: 130, h: 158 }, pd = { x: R.x + 700, y: R.y + 56, w: 152, h: 158 };
   D.panel(ctx, pse.x, pse.y, pse.w, pse.h, { fill: 'rgba(8,13,24,0.84)', stroke: withAlpha(a, 0.42), r: 14 });
-  D.text(ctx, 'PSE', pse.x + 65, pse.y + 26, { size: 15, family: 'mono', weight: 600, color: a, align: 'center' });
-  D.text(ctx, 'switch / enjektör', pse.x + 65, pse.y + 44, { size: 10.5, family: 'mono', color: 'rgba(212,227,246,0.58)', align: 'center' });
-  D.text(ctx, 'DC', pse.x + 65, pse.y + 110, { size: 23, family: 'mono', weight: 600, color: AM, align: 'center' });
-  D.text(ctx, '54 V', pse.x + 65, pse.y + 132, { size: 12.5, family: 'mono', weight: 600, color: AM, align: 'center' });
-  D.text(ctx, 'veri', pse.x + 65, pse.y + 176, { size: 13, family: 'mono', weight: 600, color: CY, align: 'center' });
-  D.arrow(ctx, pse.x + 65, pse.y + 150, pse.x + 65, pse.y + 160, { color: CY, lw: 1.6, head: 5 });
+  D.text(ctx, 'PSE', pse.x + 65, pse.y + 24, { size: 15, family: 'mono', weight: 600, color: a, align: 'center' });
+  D.text(ctx, 'switch / enjektör', pse.x + 65, pse.y + 42, { size: 10.2, family: 'mono', color: 'rgba(212,227,246,0.58)', align: 'center' });
+  D.text(ctx, 'DC', pse.x + 65, pse.y + 96, { size: 22, family: 'mono', weight: 600, color: AM, align: 'center' });
+  D.text(ctx, '54 V', pse.x + 65, pse.y + 118, { size: 12.2, family: 'mono', weight: 600, color: AM, align: 'center' });
+  D.text(ctx, 'veri', pse.x + 65, pse.y + 146, { size: 12, family: 'mono', weight: 600, color: CY, align: 'center' });
   // PD
   D.panel(ctx, pd.x, pd.y, pd.w, pd.h, { fill: 'rgba(8,13,24,0.84)', stroke: withAlpha(GR, 0.42), r: 14 });
-  D.text(ctx, 'PD', pd.x + 76, pd.y + 26, { size: 15, family: 'mono', weight: 600, color: GR, align: 'center' });
-  D.text(ctx, 'AP / kamera / telefon', pd.x + 76, pd.y + 44, { size: 10.5, family: 'mono', color: 'rgba(212,227,246,0.58)', align: 'center' });
-  D.text(ctx, 'DC/DC', pd.x + 76, pd.y + 100, { size: 16, family: 'mono', weight: 600, color: GR, align: 'center' });
-  D.text(ctx, 'yük →', pd.x + 76, pd.y + 126, { size: 12.5, family: 'mono', color: 'rgba(222,238,252,0.8)', align: 'center' });
-  D.text(ctx, 'veri', pd.x + 76, pd.y + 162, { size: 13, family: 'mono', weight: 600, color: CY, align: 'center' });
+  D.text(ctx, 'PD', pd.x + 76, pd.y + 24, { size: 15, family: 'mono', weight: 600, color: GR, align: 'center' });
+  D.text(ctx, 'AP / kamera / telefon', pd.x + 76, pd.y + 42, { size: 10.2, family: 'mono', color: 'rgba(212,227,246,0.58)', align: 'center' });
+  D.text(ctx, 'DC/DC', pd.x + 76, pd.y + 92, { size: 16, family: 'mono', weight: 600, color: GR, align: 'center' });
+  D.text(ctx, 'yük →', pd.x + 76, pd.y + 116, { size: 12, family: 'mono', color: 'rgba(222,238,252,0.8)', align: 'center' });
+  D.text(ctx, 'veri', pd.x + 76, pd.y + 146, { size: 12, family: 'mono', weight: 600, color: CY, align: 'center' });
   // kablo çiftleri ve trafolar
-  const wireY = [R.y + 108, R.y + 132, R.y + 158, R.y + 182];
-  const midX0 = pse.x + pse.w + 34, midX1 = pd.x - 34;
+  const wireY = [R.y + 96, R.y + 118, R.y + 144, R.y + 166];
+  const midX0 = pse.x + pse.w + 26, midX1 = pd.x - 26;
   wireY.forEach((yy, i) => D.line(ctx, midX0, yy, midX1, yy, { color: i < 2 ? withAlpha(AM, 0.35) : withAlpha(CY, 0.35), lw: 2.2 }));
-  // trafo sembolleri
-  const trafo = (x, y, flip) => {
-    ctx.save(); ctx.strokeStyle = 'rgba(230,240,252,0.68)'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.arc(x, y - 7, 7, flip ? 0 : -Math.PI / 2, flip ? Math.PI : Math.PI / 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y + 7, 7, flip ? Math.PI : -Math.PI / 2, flip ? 0 : Math.PI / 2, !flip); ctx.stroke();
-    ctx.restore();
-  };
   // basit trafo gösterimi: iki bobin
-  [pse.x + 16, pd.x + pd.w - 20, pse.x + pse.w - 8, pd.x + 4].forEach((x, i) => { for (let k = 0; k < 2; k++) D.circle(ctx, x, R.y + 124 + k * 34 + (i > 1 ? 0 : 0), 12, { stroke: withAlpha(AM, 0.55), lw: 2 }); });
-  D.text(ctx, 'trafolar DC’yi veriden ayırır (merkez kademe)', R.x + R.w / 2 + 12, R.y + 218, { size: 11, family: 'mono', color: 'rgba(212,227,246,0.6)', align: 'center' });
-  // paket ve güç akışı
+  [pse.x + pse.w + 8, pd.x - 8].forEach((x) => { for (let k = 0; k < 2; k++) D.circle(ctx, x, R.y + 108 + k * 46, 10, { stroke: withAlpha(AM, 0.55), lw: 1.8 }); });
+  D.text(ctx, 'trafolar DC’yi veriden ayırır (merkez kademe)', R.x + R.w / 2, R.y + 210, { size: 11, family: 'mono', color: 'rgba(212,227,246,0.62)', align: 'center' });
+  // paket ve güç akışı (güç PSE → PD yönünde!)
   for (let k = 0; k < 5; k++) {
-    const s = mod(t * 0.42 + k / 5, 1), px = lerp(midX0, midX1, s), py = wireY[k % 4];
+    const s = mod(t * 0.42 + k / 5, 1), px = lerp(midX0, midX1, s), py = wireY[2 + (k % 2)];
     D.glowDot(ctx, px, py, 3.2, CY, 10, Math.min(1, s * 8, (1 - s) * 8) * 0.9);
   }
   for (let k = 0; k < 3; k++) {
-    const s = mod(t * 0.25 + k / 3, 1), px = lerp(midX1, midX0, s);
-    D.glowDot(ctx, px, R.y + 120 + (k - 1) * 18, 4.2, AM, 12, Math.min(1, s * 6, (1 - s) * 6) * 0.85);
+    const s = mod(t * 0.25 + k / 3, 1), px = lerp(midX0, midX1, s), py = wireY[k % 2];
+    D.glowDot(ctx, px, py, 4.2, AM, 12, Math.min(1, s * 6, (1 - s) * 6) * 0.88);
   }
-  D.text(ctx, 'güç →', midX0 + 6, wireY[0] - 18, { size: 10.5, family: 'mono', weight: 600, color: AM });
-  D.text(ctx, 'veri ↔', midX1 - 6, wireY[3] + 28, { size: 10.5, family: 'mono', weight: 600, color: CY, align: 'right' });
+  D.text(ctx, 'güç (DC 54 V) →', midX0 + 6, wireY[0] - 16, { size: 10.5, family: 'mono', weight: 600, color: AM });
+  D.text(ctx, 'veri (AC diferansiyel) ↔', midX1 - 6, wireY[3] + 20, { size: 10.5, family: 'mono', weight: 600, color: CY, align: 'right' });
   // PoE tablosu
   const poe = [['802.3af', '15,4 W', '12,95 W'], ['802.3at', '30 W', '25,5 W'], ['802.3bt Tip 3', '60 W', '51 W'], ['802.3bt Tip 4', '90 W', '71,3 W']];
   poe.forEach(([n, pseW, pdW], i) => {
@@ -395,29 +387,29 @@ function scene4(E) {
   D.text(ctx, 't = 1,0 µs', rX + 8, tyb - 8, { size: 11, family: 'mono', weight: 600, color: AM });
   D.text(ctx, 'zaman →', tx1, tyb + 18, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
   D.text(ctx, 'd = v·t / 2 = (2×10⁸ m/s × 1×10⁻⁶ s) / 2 = 100 m', tx0, T.y + T.h - 12, { size: 12.2, family: 'mono', weight: 600, color: 'rgba(232,242,253,0.86)' });
-  D.panel(ctx, T.x + 24, T.y + 58, 196, 34, { fill: 'rgba(8,13,24,0.82)', stroke: 'rgba(255,255,255,0.08)', r: 9 });
-  D.text(ctx, 'polarite: açık + / kısa −', T.x + 34, T.y + 80, { size: 10.5, family: 'mono', color: 'rgba(222,236,252,0.72)' });
+  D.panel(ctx, T.x + T.w - 216, T.y + 44, 196, 30, { fill: 'rgba(8,13,24,0.82)', stroke: 'rgba(255,255,255,0.08)', r: 9 });
+  D.text(ctx, 'polarite: açık + / kısa −', T.x + T.w - 118, T.y + 63, { size: 10.2, family: 'mono', color: 'rgba(222,236,252,0.74)', align: 'center' });
 
   // Sağ alt sağ: EMC/EMI
   const M = { x: 1208, y: 524, w: 348, h: 236 };
-  D.panel(ctx, M.x, M.y, M.w, M.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085), r: 20' });
+  D.panel(ctx, M.x, M.y, M.w, M.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'EMC / EMI — GÜRÜLTÜYÜ DİZGİNLEMEK', M.x + 20, M.y + 28, { size: 10.4, family: 'mono', weight: 600, color: a, ls: 0.85 });
   // yayılan gürültü ve bastırma görseli
-  const my = M.y + 106, mx0 = M.x + 26, mx1 = M.x + M.w - 26;
+  const my = M.y + 84, mx0 = M.x + 26, mx1 = M.x + M.w - 26;
   D.line(ctx, mx0, my, mx1, my, { color: withAlpha(RED, 0.6), lw: 2.4 });
-  for (let k = 0; k < 4; k++) { ctx.save(); ctx.globalAlpha = 0.5 - k * 0.1; ctx.strokeStyle = RED; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(mx0 + 54, my, 16 + k * 11 + mod(t * 14, 11), -0.9, 0.9); ctx.stroke(); ctx.restore(); }
-  D.text(ctx, 'yayılan emisyon', mx0 + 54, my - 64, { size: 10.5, family: 'mono', weight: 600, color: '#ffb1a8', align: 'center' });
+  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.5 - k * 0.12; ctx.strokeStyle = RED; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(mx0 + 54, my, 12 + k * 9 + mod(t * 12, 9), -0.85, 0.85); ctx.stroke(); ctx.restore(); }
+  D.text(ctx, 'yayılan emisyon', mx0 + 54, M.y + 50, { size: 10, family: 'mono', weight: 600, color: '#ffb1a8', align: 'center' });
   // ferrit boncuk + ekran
-  D.roundRect(ctx, mx0 + 128, my - 13, 22, 26, 6); ctx.fillStyle = '#27344a'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
-  D.roundRect(ctx, mx0 + 176, my - 14, 76, 28, 5); ctx.fillStyle = 'rgba(73,198,184,0.2)'; ctx.fill(); ctx.strokeStyle = CY; ctx.lineWidth = 2; ctx.stroke();
-  D.text(ctx, 'ekran', mx0 + 214, my + 1, { size: 11, family: 'mono', weight: 600, color: CY, align: 'center', baseline: 'middle' });
-  D.text(ctx, 'ferrit', mx0 + 139, my + 34, { size: 10.2, family: 'mono', color: 'rgba(212,227,246,0.6)', align: 'center' });
-  const emc = ['ortak mod bobini', 'doğru topraklama', 'filtre + seri sonlandırma', 'yayılmış spektrum saat', 'CISPR 32 / FCC Part 15'];
-  let ex = M.x + 20, ey = M.y + 152;
+  D.roundRect(ctx, mx0 + 128, my - 12, 22, 24, 6); ctx.fillStyle = '#27344a'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  D.roundRect(ctx, mx0 + 176, my - 13, 76, 26, 5); ctx.fillStyle = 'rgba(73,198,184,0.2)'; ctx.fill(); ctx.strokeStyle = CY; ctx.lineWidth = 2; ctx.stroke();
+  D.text(ctx, 'ekran', mx0 + 214, my + 1, { size: 10.8, family: 'mono', weight: 600, color: CY, align: 'center', baseline: 'middle' });
+  D.text(ctx, 'ferrit', mx0 + 139, my + 28, { size: 9.8, family: 'mono', color: 'rgba(212,227,246,0.6)', align: 'center' });
+  const emc = ['ortak mod bobini', 'doğru topraklama', 'filtre + sonlandırma', 'CISPR 32 / FCC 15'];
+  let ex = M.x + 18, ey = M.y + 144;
   emc.forEach((c) => {
-    const w = D.measureTag(ctx, c, { size: 10.3, padX: 8, upper: false, ls: 0.1 }) + 14;
-    if (ex + w > M.x + M.w - 14) { ex = M.x + 20; ey += 32; }
-    D.tag(ctx, ex + 4, ey, c, { color: 'rgba(226,238,252,0.82)', bg: 'rgba(255,255,255,0.045)', border: 'rgba(255,255,255,0.1)', size: 10.3, upper: false, ls: 0.1, padX: 8, padY: 6 });
+    const w = D.measureTag(ctx, c, { size: 9.8, padX: 7, upper: false, ls: 0.1 }) + 10;
+    if (ex + w > M.x + M.w - 14) { ex = M.x + 18; ey += 30; }
+    D.tag(ctx, ex + 4, ey, c, { color: 'rgba(226,238,252,0.82)', bg: 'rgba(255,255,255,0.045)', border: 'rgba(255,255,255,0.1)', size: 9.8, upper: false, ls: 0.1, padX: 7, padY: 5 });
     ex += w + 3;
   });
   D.text(ctx, 'Cihaz hem yaymamalı hem de bağışık olmalı.', M.x + 20, M.y + M.h - 12, { size: 11.2, family: 'body', color: 'rgba(212,227,246,0.56)' });

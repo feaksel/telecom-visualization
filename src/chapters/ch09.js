@@ -116,14 +116,14 @@ function scene2(E) {
   D.panel(ctx, L.x, L.y, L.w, L.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'TCP/IP KATMANLARI — OSI 7’NİN ÖZÜ', L.x + 22, L.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.95 });
   layers.forEach((l, i) => {
-    const y = L.y + 54 + (4 - i) * 88, on = i === active;
-    D.panel(ctx, L.x + 22, y, L.w - 44, 74, { fill: on ? D.mix('#081019', l.c, 0.15) : 'rgba(8,13,24,0.6)', stroke: on ? withAlpha(l.c, 0.62) : 'rgba(255,255,255,0.075)', r: 14, shadow: on });
-    D.roundRect(ctx, L.x + 36, y + 16, 5, 42, 2.5); ctx.fillStyle = l.c; ctx.fill();
-    D.text(ctx, `${i + 1} · ${l.n}`, L.x + 54, y + 30, { size: 15, family: 'display', weight: 600, color: on ? '#f6f9fd' : 'rgba(226,238,252,0.74)' });
-    D.text(ctx, l.s, L.x + 54, y + 52, { size: 11.2, family: 'mono', color: withAlpha(l.c, on ? 0.95 : 0.6) });
-    if (on) D.tag(ctx, L.x + L.w - 34, y + 26, 'AKTİF', { color: '#06110c', bg: l.c, size: 9.5, align: 'right', weight: 700, upper: true, ls: 0.6 });
+    const y = L.y + 52 + (4 - i) * 84, on = i === active;
+    D.panel(ctx, L.x + 22, y, L.w - 44, 72, { fill: on ? D.mix('#081019', l.c, 0.15) : 'rgba(8,13,24,0.6)', stroke: on ? withAlpha(l.c, 0.62) : 'rgba(255,255,255,0.075)', r: 14, shadow: on });
+    D.roundRect(ctx, L.x + 36, y + 15, 5, 42, 2.5); ctx.fillStyle = l.c; ctx.fill();
+    D.text(ctx, `${i + 1} · ${l.n}`, L.x + 54, y + 29, { size: 15, family: 'display', weight: 600, color: on ? '#f6f9fd' : 'rgba(226,238,252,0.74)' });
+    D.text(ctx, l.s, L.x + 54, y + 51, { size: 11.2, family: 'mono', color: withAlpha(l.c, on ? 0.95 : 0.6) });
+    if (on) D.tag(ctx, L.x + L.w - 34, y + 25, 'AKTİF', { color: '#06110c', bg: l.c, size: 9.5, align: 'right', weight: 700, upper: true, ls: 0.6 });
   });
-  D.text(ctx, 'OSI: Fiziksel, Veri Bağlantısı, Ağ, Taşıma, Oturum, Sunum, Uygulama. TCP/IP’de üst üç katman uygulamada birleşir.', L.x + 22, L.y + L.h - 14, { size: 10.8, family: 'body', color: 'rgba(212,227,246,0.52)' });
+  D.paragraph(ctx, 'OSI: Fiziksel, Veri Bağlantısı, Ağ, Taşıma, Oturum, Sunum, Uygulama. TCP/IP’de üst üç katman uygulamada birleşir.', L.x + 22, L.y + L.h - 40, L.w - 44, { size: 10.6, color: 'rgba(212,227,246,0.54)', lh: 1.4, maxLines: 2 });
 
   // Sağ: kapsülleme animasyonu
   const R = { x: 510, y: 214, w: 1046, h: 546 };
@@ -168,10 +168,10 @@ function scene2(E) {
   hdr(ipW, pIP, AM, 'IP', 'kaynak → hedef IP'); px += ipW * pIP;
   hdr(ethW, pEth, GR, 'ETH', 'MAC · tip'); px += ethW * pEth;
   hdr(fcsW, pEth, '#ff8a5c', 'FCS', 'CRC-32'); px += fcsW * pEth;
-  // kapsül etiketleri (üstte)
-  if (pTCP > 0.6) D.text(ctx, 'SEGMENT', R.x + R.w / 2, by - 22, { size: 11, family: 'mono', weight: 600, color: CY, align: 'center', ls: 1.2 });
-  if (pIP > 0.6) D.text(ctx, 'PAKET', R.x + R.w / 2, by - 22, { size: 11, family: 'mono', weight: 600, color: AM, align: 'center', ls: 1.2 });
-  if (pEth > 0.6) D.text(ctx, 'ÇERÇEVE', R.x + R.w / 2, by - 22, { size: 11, family: 'mono', weight: 600, color: GR, align: 'center', ls: 1.2 });
+  // kapsül etiketi (üstte — aktif en dış birim)
+  if (pEth > 0.6) D.tag(ctx, R.x + R.w / 2, by - 26, 'ÇERÇEVE (FRAME)', { color: GR, bg: 'rgba(8,13,24,0.9)', border: withAlpha(GR, 0.35), size: 10.6, align: 'center', upper: true, ls: 0.9 });
+  else if (pIP > 0.6) D.tag(ctx, R.x + R.w / 2, by - 26, 'PAKET (PACKET)', { color: AM, bg: 'rgba(8,13,24,0.9)', border: withAlpha(AM, 0.35), size: 10.6, align: 'center', upper: true, ls: 0.9 });
+  else if (pTCP > 0.6) D.tag(ctx, R.x + R.w / 2, by - 26, 'SEGMENT', { color: CY, bg: 'rgba(8,13,24,0.9)', border: withAlpha(CY, 0.35), size: 10.6, align: 'center', upper: true, ls: 0.9 });
   // bit akışı
   if (pBits > 0.02) {
     const bx0 = R.x + 44, bw = R.w - 88, byy = cy + 136;

@@ -316,7 +316,7 @@ function scene2(E) {
   });
   // mini görsel alanı
   layerMini(ctx, L.mini, dx + 26, dy + 356, dw - 52, 62, col, t);
-  D.text(ctx, '“Her katman, üstteki için görünmez bir hizmet sunar.”', dx + 26, dy + dh - 20, { size: 12.5, family: 'mono', italic: true, color: 'rgba(208,224,244,0.52)' });
+  D.text(ctx, '“Her katman, üstteki için görünmez bir hizmet sunar.”', dx + 26, dy + dh - 20, { size: 11.2, family: 'mono', italic: true, color: 'rgba(208,224,244,0.52)', maxWidth: dw - 52 });
 }
 
 // ===========================================================================

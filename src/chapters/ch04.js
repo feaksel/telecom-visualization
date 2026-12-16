@@ -216,14 +216,14 @@ function scene3(E) {
       D.glowDot(ctx, lerp(ax, bx2, mod(t * 0.8 + i * 0.3, 1)), P.y + 156, 3.4, a, 10, 0.9);
     }
   });
-  // 1 analog dalga
+  // 1 analog dalga (amp negatif → +x(t) yukarı, adım 2 ile aynı yön)
   D.line(ctx, 94, P.y + 170, 354, P.y + 170, { color: 'rgba(255,255,255,0.1)', lw: 1 });
-  D.plot(ctx, xf, { x: 94, y: P.y + 166, w: 260, amp: 40, color: AM, lw: 2.8, samples: 160, glow: 8 });
+  D.plot(ctx, xf, { x: 94, y: P.y + 166, w: 260, amp: -40, color: AM, lw: 2.8, samples: 160, glow: 8 });
   D.text(ctx, 'x(t)', 94, P.y + 126, { size: 12, family: 'mono', weight: 600, color: AM });
-  // 2 örnekler (24 örnek)
+  // 2 örnekler (24 örnek) — sarı noktalar kesikli eğrinin tam üzerinde
   const sxp = 436, swp = 280, syc = P.y + 164;
   D.line(ctx, sxp, syc, sxp + swp, syc, { color: 'rgba(255,255,255,0.1)', lw: 1 });
-  D.plot(ctx, xf, { x: sxp, y: syc, w: swp, amp: 36, color: withAlpha(b, 0.45), lw: 1.6, samples: 140, dash: [4, 5] });
+  D.plot(ctx, xf, { x: sxp, y: syc, w: swp, amp: -36, color: withAlpha(b, 0.45), lw: 1.6, samples: 140, dash: [4, 5] });
   for (let k = 0; k < 24; k++) {
     const tt = k / 24, v = xf(tt), px = sxp + tt * swp, py = syc - v * 36;
     D.line(ctx, px, syc, px, py, { color: withAlpha(AM, 0.35), lw: 1.2 }); D.circle(ctx, px, py, 3.2, { fill: AM });
@@ -269,25 +269,25 @@ function scene3(E) {
   D.line(ctx, gx - 8, gyb, gx + gs + 8, gyb, { color: 'rgba(255,255,255,0.28)', lw: 1.4 });
   D.line(ctx, gx, gyb, gx, gyb - gs - 8, { color: 'rgba(255,255,255,0.28)', lw: 1.4 });
   D.line(ctx, gx, gyb, gx + gs, gyb - gs, { color: 'rgba(255,255,255,0.22)', lw: 1.4, dash: [4, 5] });
-  // A-law benzeri S eğrisi
+  // A-law benzeri S eğrisi — kutu sınırları [gx..gx+gs, gyb-gs..gyb] içinde tam oturur
   const A = 87.6;
   const comp = (xx) => { const sgn = Math.sign(xx), ax = Math.abs(xx); return sgn * (ax < 1 / A ? (A * ax) / (1 + Math.log(A)) : (1 + Math.log(A * ax)) / (1 + Math.log(A))); };
-  D.plot(ctx, (uu) => comp(uu * 2 - 1) + 1, { x: gx, y: gyb - gs / 2, w: gs, amp: -gs / 2, color: b, lw: 3, samples: 220, glow: 10 });
+  D.plot(ctx, (uu) => comp(uu * 2 - 1), { x: gx, y: gyb - gs / 2, w: gs, amp: -gs / 2, color: b, lw: 3, samples: 220, glow: 10 });
   D.text(ctx, 'giriş genliği', gx + gs / 2, gyb + 24, { size: 11.5, family: 'mono', color: 'rgba(206,222,244,0.55)', align: 'center' });
   D.text(ctx, 'çıkış kodu', gx - 12, gyb - gs - 4, { size: 11, family: 'mono', color: 'rgba(206,222,244,0.55)' });
-  // açıklama
-  const tx = CL.x + 254;
-  D.text(ctx, 'Doğrusal kuantizasyon', tx, CL.y + 74, { size: 15, family: 'display', weight: 600, color: 'rgba(226,238,252,0.82)' });
-  D.paragraph(ctx, 'Basamaklar eşit aralıklı. Sessiz konuşmalar kaba basamaklara düşer; yüksek sesler ise gereğinden fazla basamak harcar.', tx, CL.y + 98, CL.w - 280, { size: 13, weight: 500, color: 'rgba(212,227,246,0.62)', lh: 1.5, maxLines: 2 });
-  D.text(ctx, 'A-law (Avrupa/Türkiye) · μ-law (K. Amerika) — logaritmik eğri', tx, CL.y + 148, { size: 15, family: 'display', weight: 600, color: b });
-  D.paragraph(ctx, 'Küçük genliklerde basamaklar sıklaşır, büyüklerde seyrelir. 8 bitlik kod, 12–14 bitlik doğrusal kuantizasyon benzeri dinamik aralık kazanır.', tx, CL.y + 172, CL.w - 280, { size: 13, weight: 500, color: 'rgba(212,227,246,0.62)', lh: 1.5, maxLines: 2 });
+  // açıklama — sağdaki basamak kutularıyla çakışmaz (genişlik 440 px)
+  const tx = CL.x + 248;
+  D.text(ctx, 'Doğrusal kuantizasyon', tx, CL.y + 70, { size: 14.5, family: 'display', weight: 600, color: 'rgba(226,238,252,0.82)' });
+  D.paragraph(ctx, 'Basamaklar eşit aralıklı. Sessiz konuşmalar kaba basamaklara düşer; yüksek sesler gereğinden fazla basamak harcar.', tx, CL.y + 94, 434, { size: 12.2, weight: 500, color: 'rgba(212,227,246,0.62)', lh: 1.45, maxLines: 2 });
+  D.text(ctx, 'A-law (Avrupa/TR) · μ-law (K. Amerika) — logaritmik', tx, CL.y + 148, { size: 14.5, family: 'display', weight: 600, color: b });
+  D.paragraph(ctx, 'Küçük genliklerde basamaklar sıklaşır, büyüklerde seyrelir. 8 bitlik kod, 12–14 bit doğrusal dinamik aralık kazanır.', tx, CL.y + 172, 434, { size: 12.2, weight: 500, color: 'rgba(212,227,246,0.62)', lh: 1.45, maxLines: 2 });
   // küçük ölçekli basamak yoğunluğu görseli
-  const sx = tx + 470, sy = CL.y + 60;
+  const sx = CL.x + CL.w - 176, sy = CL.y + 56;
   for (let i = 0; i < 2; i++) {
-    const yy = sy + i * 68;
-    D.roundRect(ctx, sx, yy, 150, 44, 8); ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke();
-    for (let k = 0; k <= 12; k++) { const p = k / 12; const x2 = sx + 8 + p * 134 * (i === 0 ? p * 0.55 + 0.45 : 1); D.line(ctx, x2, yy + 8, x2, yy + 36, { color: withAlpha(b, 0.35 + p * 0.5), lw: 1.4 }); }
-    D.text(ctx, i === 0 ? 'küçük ses: sık basamak' : 'büyük ses: seyrek basamak', sx + 75, yy + 58, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.55)', align: 'center' });
+    const yy = sy + i * 74;
+    D.roundRect(ctx, sx, yy, 154, 42, 8); ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke();
+    for (let k = 0; k <= 12; k++) { const p = k / 12; const x2 = sx + 8 + p * 138 * (i === 0 ? p * 0.55 + 0.45 : 1); D.line(ctx, x2, yy + 7, x2, yy + 35, { color: withAlpha(b, 0.35 + p * 0.5), lw: 1.4 }); }
+    D.text(ctx, i === 0 ? 'log: küçük seste sık' : 'doğrusal: eşit aralık', sx + 77, yy + 56, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.58)', align: 'center' });
   }
 
   // Alt sağ: bit hızı
@@ -345,7 +345,7 @@ function scene4(E) {
   const R = { x: 784, y: 214, w: 772, h: 350 };
   D.panel(ctx, R.x, R.y, R.w, R.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'T1 ÇERÇEVESİ — 193 BİT / 125 µs', R.x + 22, R.y + 30, { size: 10.8, family: 'mono', weight: 600, color: a, ls: 1.1 });
-  const fx0 = R.x + 28, fw = R.w - 56, slotW = fw / 25;
+  const fx0 = R.x + 84, fw = R.w - 108, slotW = fw / 25;
   for (let fr = 0; fr < 3; fr++) {
     const fy = R.y + 66 + fr * 66;
     for (let i = 0; i < 24; i++) {
@@ -353,16 +353,16 @@ function scene4(E) {
       D.roundRect(ctx, fx0 + i * slotW + 1.5, fy, slotW - 3, 38, 5);
       ctx.fillStyle = withAlpha(CH24[i % CH24.length], active ? 0.85 : fr === 0 ? 0.34 : 0.16); ctx.fill();
       ctx.strokeStyle = withAlpha(CH24[i % CH24.length], active ? 1 : 0.35); ctx.lineWidth = active ? 1.8 : 1; ctx.stroke();
-      if (fr === 0) D.text(ctx, `${i + 1}`, fx0 + i * slotW + slotW / 2, fy + 20, { size: 9.6, family: 'mono', weight: 700, color: active ? '#07101a' : 'rgba(235,244,254,0.84)', align: 'center', baseline: 'middle' });
+      if (fr === 0) D.text(ctx, `${i + 1}`, fx0 + i * slotW + slotW / 2, fy + 20, { size: 9.2, family: 'mono', weight: 700, color: active ? '#07101a' : 'rgba(235,244,254,0.84)', align: 'center', baseline: 'middle' });
     }
     // framing bit
     D.roundRect(ctx, fx0 + 24 * slotW + 1, fy, slotW - 2, 38, 5); ctx.fillStyle = withAlpha(AM, 0.8); ctx.fill();
     D.text(ctx, 'F', fx0 + 24 * slotW + slotW / 2, fy + 20, { size: 10.5, family: 'mono', weight: 700, color: '#1a1206', align: 'center', baseline: 'middle' });
-    D.text(ctx, `çerçeve ${fr + 1}`, fx0 - 8, fy + 22, { size: 10, family: 'mono', color: 'rgba(206,222,244,0.45)', align: 'right', baseline: 'middle' });
+    D.text(ctx, `çerçeve ${fr + 1}`, fx0 - 10, fy + 20, { size: 10, family: 'mono', color: 'rgba(206,222,244,0.52)', align: 'right', baseline: 'middle' });
   }
-  // 1 bit kılavuz çizgileri
-  D.text(ctx, '24 zaman dilimi × 8 bit = 192 bit', fx0 + 12 * slotW, R.y + 276, { size: 12.5, family: 'mono', color: 'rgba(220,234,250,0.72)' });
-  D.text(ctx, 'F = 1 çerçeveleme biti → 193 bit', fx0 + 24 * slotW + slotW / 2, R.y + 276, { size: 12.2, family: 'mono', weight: 600, color: AM, align: 'right' });
+  // 1 bit kılavuz çizgileri — sol ve sağa hizalanmış, sıfır çakışma
+  D.text(ctx, '24 zaman dilimi × 8 bit = 192 bit', R.x + 22, R.y + 274, { size: 12.2, family: 'mono', color: 'rgba(220,234,250,0.74)' });
+  D.text(ctx, '+ 1 F çerçeveleme biti → 193 bit', R.x + R.w - 22, R.y + 274, { size: 12.2, family: 'mono', weight: 600, color: AM, align: 'right' });
   D.panel(ctx, R.x + 22, R.y + 288, R.w - 44, 46, { fill: 'rgba(8,13,24,0.74)', stroke: withAlpha(b, 0.25), r: 12 });
   D.text(ctx, '193 bit × 8 000 çerçeve/s = 1 544 000 bit/s', R.x + 40, R.y + 318, { size: 18, family: 'mono', weight: 600, color: '#f4f8fd' });
   D.text(ctx, 'T1 = 1,544 Mbit/s', R.x + R.w - 40, R.y + 318, { size: 17, family: 'mono', weight: 600, color: a, align: 'right' });

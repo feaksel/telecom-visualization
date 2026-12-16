@@ -30,40 +30,67 @@ function scene1(E) {
   ctx.strokeStyle = withAlpha(GR, 0.5); ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.restore();
   D.text(ctx, 'kabul konisi', 300, cy - 84, { size: 12.5, family: 'mono', weight: 600, color: GR, align: 'center' });
   D.text(ctx, `NA = sin θ_a ≈ 0,635 → θ_a ≈ 39,4°`, 300, cy + 96, { size: 11.8, family: 'mono', weight: 600, color: 'rgba(198,247,224,0.86)', align: 'center' });
-  // yönlendirilen ışın (TIR)
-  const theta = 12 * Math.PI / 180; // eksenden 12° → sınıra gelme 78° > θc 65°
-  let px = fx0, py = cy, vy = Math.sin(theta), vx = Math.cos(theta);
+  // yönlendirilen ışın (TIR) — doğru çekirdek sınırları [cy - coreH, cy + coreH] içinde yansır
+  const theta = 20 * Math.PI / 180; // eksenden 20° → sınıra gelme açısı 70° > θ_c 65°
+  const yTop = cy - coreH + 2, yBot = cy + coreH - 2;
+  let px = fx0, py = cy, dirY = -1; // önce üst sınıra gitsin (alttaki kaçan kırmızı ışınla çakışmasın)
   const pts = [[px, py]];
-  while (px < fx1) {
-    const dirY = Math.sin(theta); // aşağı/yukarı dönüşümlü
-    const targetY = ((pts.length % 2 === 1) ? 1 : -1) * coreH;
+  while (px < fx1 - 1) {
+    const targetY = dirY < 0 ? yTop : yBot;
     const dyNeed = targetY - py;
     const dx = Math.abs(dyNeed / Math.tan(theta));
-    const nx = Math.min(fx1, px + dx), ny = py + Math.sign(dyNeed) * (nx - px) * Math.tan(theta);
-    pts.push([nx, ny]); px = nx; py = ny;
+    const nx = Math.min(fx1, px + dx);
+    const ny = py + Math.sign(dyNeed) * (nx - px) * Math.tan(theta);
+    pts.push([nx, ny]);
+    px = nx; py = ny;
+    dirY = -dirY;
   }
-  ctx.save(); ctx.strokeStyle = GR; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.shadowColor = GR; ctx.shadowBlur = 12;
+  ctx.save(); ctx.strokeStyle = GR; ctx.lineWidth = 2.8; ctx.lineJoin = 'round'; ctx.shadowColor = GR; ctx.shadowBlur = 12;
   ctx.beginPath(); pts.forEach(([xx, yy], i) => (i === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy))); ctx.stroke(); ctx.restore();
   // yansıma noktaları
   pts.slice(1, -1).forEach(([xx, yy]) => { D.glowDot(ctx, xx, yy, 4.2, '#fff', 12, 0.95); });
-  // hareketli foton
-  for (let k = 0; k < 6; k++) {
-    const s = mod(t * 0.16 + k / 6, 1) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(s)), fr = s - i;
-    const xx = lerp(pts[i][0], pts[i + 1][0], fr), yy = lerp(pts[i][1], pts[i + 1][1], fr);
-    D.glowDot(ctx, xx, yy, 3.6, GR, 12, 0.9);
+  // hareketli fotonlar (tüm segmentler boyunca sabit hızda)
+  const segLens = []; let totalLen = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const Lseg = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    segLens.push(Lseg); totalLen += Lseg;
   }
-  // kritik açı yayı (ilk yansıma noktası)
-  const bx = pts[1][0], byy = cy + coreH;
-  ctx.save(); ctx.strokeStyle = AM; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, byy, 30, -Math.PI / 2, -Math.PI / 2 - (65 * Math.PI / 180) * -1, false); ctx.stroke(); ctx.restore();
-  D.line(ctx, bx, byy, bx, byy - 66, { color: withAlpha(AM, 0.55), lw: 1.4, dash: [4, 4] });
-  D.tag(ctx, bx - 8, byy + 26, 'gelme açısı 78° > θ_c 65° → TIR', { color: '#ffe0b5', bg: 'rgba(28,18,6,0.9)', border: withAlpha(AM, 0.35), size: 11.2, align: 'left', upper: false, ls: 0.2 });
-  // kaçan ışın (kritik açının altında)
-  const escPts = [[fx0, cy], [fx0 + 56, cy + coreH], [fx0 + 126, cy + cladH + 2], [fx0 + 178, cy + cladH + 24]];
+  for (let k = 0; k < 6; k++) {
+    let dist = mod(t * 0.14 + k / 6, 1) * totalLen, si = 0;
+    while (si < segLens.length - 1 && dist > segLens[si]) { dist -= segLens[si]; si++; }
+    const fr = dist / Math.max(1, segLens[si]);
+    const xx = lerp(pts[si][0], pts[si + 1][0], fr), yy = lerp(pts[si][1], pts[si + 1][1], fr);
+    D.glowDot(ctx, xx, yy, 3.8, GR, 12, 0.95);
+  }
+  // ilk yansıma noktasında normal çizgisi ve gelme/yansıma açısı yayları (üst sınırda, panel içinde)
+  const bx = pts[1][0], byy = yTop;
+  D.line(ctx, bx, byy - 10, bx, byy + 76, { color: withAlpha(AM, 0.6), lw: 1.4, dash: [4, 4] });
+  // gelme açısı yayı (normalden sol-aşağı gelen ışına doğru: 90° → 160°)
+  ctx.save(); ctx.strokeStyle = AM; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(bx, byy, 28, Math.PI / 2, Math.PI / 2 + (70 * Math.PI / 180), false); ctx.stroke();
+  // yansıma açısı yayı (normalden sağ-aşağı yansıyan ışına doğru: 20° → 90°)
+  ctx.strokeStyle = withAlpha(GR, 0.85);
+  ctx.beginPath(); ctx.arc(bx, byy, 24, Math.PI / 2 - (70 * Math.PI / 180), Math.PI / 2, false); ctx.stroke();
+  ctx.restore();
+  D.text(ctx, 'normal', bx + 6, byy + 72, { size: 9.8, family: 'mono', color: withAlpha(AM, 0.72) });
+  D.tag(ctx, bx + 12, byy - 30, 'θ_i = 70° > θ_c (65°) → TIR', { color: '#ffe0b5', bg: 'rgba(28,18,6,0.92)', border: withAlpha(AM, 0.4), size: 11.2, align: 'left', upper: false, ls: 0.2 });
+
+  // kaçan ışın (kritik açının altında: eksenden 44° → sınıra gelme 46° < θ_c 65°, Snell: sin θ2 = 1.50/1.36 * sin 46° → θ2 ≈ 52.5°)
+  const escHitX = fx0 + coreH / Math.tan(44 * Math.PI / 180); // ≈ fx0 + 64
+  const theta2 = Math.asin((1.50 / 1.36) * Math.sin(46 * Math.PI / 180)); // 52.5° normalden
+  const cladDy = cladH - coreH; // 56 px
+  const escCladX = escHitX + cladDy * Math.tan(theta2);
+  const escOutX = escCladX + 26 * Math.tan(theta2);
+  const escPts = [[fx0, cy], [escHitX, cy + coreH], [escCladX, cy + cladH], [escOutX, cy + cladH + 22]];
+  // normal (kaçan ışın)
+  D.line(ctx, escHitX, cy + coreH - 36, escHitX, cy + coreH + 34, { color: withAlpha(RED, 0.4), lw: 1.2, dash: [3, 3] });
   ctx.save(); ctx.strokeStyle = RED; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.shadowColor = RED; ctx.shadowBlur = 10;
   ctx.beginPath(); escPts.forEach(([xx, yy], i) => (i === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy))); ctx.stroke(); ctx.restore();
+  // zayıf Fresnel kısmi yansıması
+  D.line(ctx, escHitX, cy + coreH, escHitX + 52, cy + coreH - 50, { color: withAlpha(RED, 0.28), lw: 1.5, dash: [4, 4] });
   D.circle(ctx, escPts[1][0], escPts[1][1], 4, { fill: '#fff' });
-  D.tag(ctx, escPts[3][0] + 18, cy + cladH + 6, 'gelme açısı < θ_c → kırılır ve kaçar', { color: '#ffc1ba', bg: 'rgba(30,10,12,0.9)', border: withAlpha(RED, 0.35), size: 11.2, align: 'left', upper: false, ls: 0.2 });
-  D.tag(ctx, 1268, cy - cladH - 16, 'TIR = tam iç yansıma', { color: '#c7f7e0', bg: 'rgba(8,24,16,0.9)', border: withAlpha(GR, 0.35), size: 11.5, align: 'center', upper: false, ls: 0.2 });
+  D.tag(ctx, escPts[3][0] + 14, cy + cladH + 8, 'θ_i = 46° < θ_c → kılıfa kırılır ve kaçar', { color: '#ffc1ba', bg: 'rgba(30,10,12,0.92)', border: withAlpha(RED, 0.35), size: 11.2, align: 'left', upper: false, ls: 0.2 });
+  D.tag(ctx, 1340, cy - cladH - 18, 'TIR = tam iç yansıma (θ_i = θ_r)', { color: '#c7f7e0', bg: 'rgba(8,24,16,0.92)', border: withAlpha(GR, 0.35), size: 11.4, align: 'center', upper: false, ls: 0.2 });
 
   // Alt kartlar
   const cards = [
@@ -88,40 +115,70 @@ function fiberCard(ctx, x, y, w, h, title, sub, col, kind, t) {
   const fx0 = x + 24, fx1 = x + w - 24, fy = y + 112, fw = fx1 - fx0, core = kind === 'smf' ? 10 : 28;
   D.roundRect(ctx, fx0, fy - core * 1.9, fw, core * 3.8, 8); ctx.fillStyle = 'rgba(139,123,255,0.1)'; ctx.fill();
   D.roundRect(ctx, fx0, fy - core, fw, core * 2, 6); ctx.fillStyle = 'rgba(95,227,255,0.12)'; ctx.fill(); ctx.strokeStyle = withAlpha(CY, 0.4); ctx.lineWidth = 1.4; ctx.stroke();
-  // ışınlar
-  const rays = kind === 'step' ? [0.32, -0.12, 0.1] : kind === 'graded' ? [] : [0];
+  // ışınlar — tüm yansımalar kesinlikle çekirdek [fy - core + 3, fy + core - 3] içinde kalır
+  const maxY = core - 3;
   if (kind === 'graded') {
-    // kıvrılan yollar
-    const xs = [-14, 14];
-    xs.forEach((off, ri) => D.plot(ctx, (uu) => Math.sin(uu * TAU * (ri ? 2.2 : 1.6) + t * 0.3 + ri) * (0.8 - ri * 0.2), { x: fx0, y: fy, w: fw, amp: core - 4, color: ri ? VI : GR, lw: 2.2, samples: 160, glow: 5, alpha: 0.9 }));
-    for (let k = 0; k < 4; k++) D.glowDot(ctx, fx0 + mod(t * 60 + k * 70, fw), fy + Math.sin(mod(t * 60 + k * 70, fw) / fw * TAU * 2 + k) * (core - 6), 2.6, GR, 8, 0.8);
-  } else {
-    rays.forEach((slope, ri) => {
-      const zig = [];
-      let px = fx0, py = fy, dir = slope >= 0 ? 1 : -1, s = Math.abs(slope) + 0.02;
-      zig.push([px, py]);
-      while (px < fx1) {
-        const dy = (dir > 0 ? core - 3 : -(core - 3)) - py;
-        const dx = Math.abs(dy / (slope === 0 ? 1 : slope)) || fw;
-        const nx = Math.min(fx1, px + dx);
-        py = py + (nx - px) * (slope === 0 ? 0 : (dy < 0 ? -1 : 1) * s);
-        if (Math.abs(py) > core - 3) py = Math.sign(py) * (core - 3);
-        px = nx; px = Math.min(fx1, px); zig.push([px, py]); if (slope === 0) break;
-        dir = -dir;
+    // dereceli indis: sinüzoidal kıvrılan yollar; dış yollar daha düşük n nedeniyle daha hızlı → benzer varış
+    [0, 1].forEach((ri) => {
+      const freq = ri ? 2.1 : 1.5, amp = maxY * (ri ? 0.62 : 0.92), cRay = ri ? VI : GR;
+      D.plot(ctx, (uu) => Math.sin(uu * TAU * freq + ri * 1.1) * (amp / maxY), { x: fx0, y: fy, w: fw, amp: -maxY, color: cRay, lw: 2.1, samples: 160, glow: 5, alpha: 0.9 });
+      for (let k = 0; k < 2; k++) {
+        const s = mod(t * 0.24 + k * 0.5 + ri * 0.04, 1);
+        D.glowDot(ctx, fx0 + s * fw, fy - Math.sin(s * TAU * freq + ri * 1.1) * amp, 3, cRay, 9, 0.9);
       }
-      ctx.save(); ctx.strokeStyle = [GR, AM, VI][ri % 3]; ctx.lineWidth = 2; ctx.globalAlpha = 0.8; ctx.beginPath(); zig.forEach(([xx, yy], i) => (i === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, fy + (yy - fy)))); ctx.stroke(); ctx.restore();
     });
-    if (kind === 'step') {
-      // kısa yol / uzun yol vurgusu
-      D.text(ctx, 'kısa yol', fx0 + 130, fy - core - 12, { size: 10.2, family: 'mono', color: GR });
-      D.text(ctx, 'uzun yol', fx0 + 200, fy + core + 22, { size: 10.2, family: 'mono', color: AM });
+  } else if (kind === 'smf') {
+    // tek modlu fiber: eksenel tek temel mod
+    D.line(ctx, fx0, fy, fx1, fy, { color: GR, lw: 2.8, alpha: 0.95 });
+    for (let k = 0; k < 3; k++) {
+      const s = mod(t * 0.32 + k / 3, 1);
+      D.glowDot(ctx, lerp(fx0, fx1, s), fy, 3.6, GR, 12, 0.95);
     }
+  } else {
+    // kademeli indis MMF: düz eksenel (kısa yol) + 2 farklı açılı zikzak mod (uzun yol)
+    const rayDefs = [
+      { slope: 0, col: GR, speed: 1.0 },
+      { slope: 0.24, col: VI, speed: 0.94 },
+      { slope: -0.52, col: AM, speed: 0.84 },
+    ];
+    rayDefs.forEach(({ slope, col: rc, speed }) => {
+      const zig = [[fx0, fy]];
+      if (slope === 0) {
+        zig.push([fx1, fy]);
+      } else {
+        let px = fx0, relY = 0, dir = slope > 0 ? 1 : -1;
+        const absS = Math.abs(slope);
+        while (px < fx1 - 0.5) {
+          const targetRel = dir * maxY;
+          const dy = targetRel - relY;
+          const dx = Math.abs(dy) / absS;
+          const nx = Math.min(fx1, px + dx);
+          relY = relY + Math.sign(dy) * (nx - px) * absS;
+          relY = clamp(relY, -maxY, maxY);
+          px = nx;
+          zig.push([px, fy + relY]);
+          dir = -dir;
+        }
+      }
+      ctx.save(); ctx.strokeStyle = rc; ctx.lineWidth = slope === 0 ? 2.2 : 1.9; ctx.lineJoin = 'round'; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); zig.forEach(([xx, yy], i) => (i === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy))); ctx.stroke(); ctx.restore();
+      // eşit optik hızla hareket eden foton — kısa yol daha erken ulaşır
+      let tot = 0; const lens = [];
+      for (let i = 0; i < zig.length - 1; i++) { const d = Math.hypot(zig[i + 1][0] - zig[i][0], zig[i + 1][1] - zig[i][1]); lens.push(d); tot += d; }
+      const s = mod(t * 0.28 * speed, 1);
+      let rem = s * tot, si = 0;
+      while (si < lens.length - 1 && rem > lens[si]) { rem -= lens[si]; si++; }
+      const fr = rem / Math.max(1, lens[si]);
+      D.glowDot(ctx, lerp(zig[si][0], zig[si + 1][0], fr), lerp(zig[si][1], zig[si + 1][1], fr), 3, rc, 9, 0.92);
+    });
+    D.text(ctx, 'kısa yol (eksenel)', fx0 + 68, fy - core - 9, { size: 10, family: 'mono', color: GR });
+    D.text(ctx, 'uzun yol (yüksek mod)', fx0 + 162, fy + core + 16, { size: 10, family: 'mono', color: AM });
   }
-  // çıkış darbesi genişliği
-  const pw = kind === 'step' ? 34 : kind === 'graded' ? 16 : 10;
-  D.text(ctx, 'çıkış darbesi', x + 22, y + h - 44, { size: 10.2, family: 'mono', color: 'rgba(206,224,244,0.52)' });
-  D.roundRect(ctx, x + w - 70 - pw, y + h - 60, pw, 26, 8); ctx.fillStyle = withAlpha(kind === 'step' ? RED : GR, 0.7); ctx.fill();
-  D.text(ctx, kind === 'step' ? 'genişledi' : kind === 'graded' ? 'az genişledi' : 'dar kaldı', x + w - 82, y + h - 42, { size: 10.2, family: 'mono', weight: 600, color: kind === 'step' ? '#ffb1a8' : '#bff7d6', align: 'right' });
+  // çıkış darbesi genişliği (alt şerit — fiber çekirdeğinden tamamen ayrı)
+  const pw = kind === 'step' ? 38 : kind === 'graded' ? 18 : 10;
+  D.text(ctx, 'çıkış darbesi', x + 22, y + h - 15, { size: 10.2, family: 'mono', color: 'rgba(206,224,244,0.52)' });
+  D.roundRect(ctx, x + w - 24 - pw, y + h - 27, pw, 16, 6); ctx.fillStyle = withAlpha(kind === 'step' ? RED : GR, 0.78); ctx.fill();
+  D.text(ctx, kind === 'step' ? 'genişledi' : kind === 'graded' ? 'az genişledi' : 'dar kaldı', x + w - 34 - pw, y + h - 15, { size: 10.2, family: 'mono', weight: 600, color: kind === 'step' ? '#ffb1a8' : '#bff7d6', align: 'right' });
   return { fx0, fx1, fy, fw };
 }
 function scene2(E) {
@@ -157,20 +214,23 @@ function scene2(E) {
   // eğri
   ctx.save(); ctx.strokeStyle = a; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.shadowColor = a; ctx.shadowBlur = 12;
   ctx.beginPath(); for (let i = 0; i <= 260; i++) { const lam = lam0 + ((lam1 - lam0) * i) / 260; const yy = ly(dbAt(lam)); if (i === 0) ctx.moveTo(lx(lam), yy); else ctx.lineTo(lx(lam), yy); } ctx.stroke(); ctx.restore();
-  // pencereler
-  const wins = [[850, '850 nm', 'MMF · VCSEL', AM, 3.0], [1310, '1310 nm', 'O bandı · ~0,35 dB/km', CY, 0.36], [1550, '1550 nm', 'C bandı · ~0,2 dB/km', GR, 0.2]];
-  wins.forEach(([lam, l1, l2, c, db]) => {
+  // pencereler — eğriyle çakışmayan temiz konumlar
+  const wins = [
+    [850, '850 nm', 'MMF · VCSEL', AM, dbAt(850), 14, -14, 'left'],
+    [1310, '1310 nm', 'O bandı · ~0,35 dB/km', CY, dbAt(1310), -14, -50, 'right'],
+    [1550, '1550 nm', 'C bandı · ~0,2 dB/km', GR, dbAt(1550), 0, -56, 'center'],
+  ];
+  wins.forEach(([lam, l1, l2, c, db, dx, dy, align]) => {
     const xx = lx(lam), yy = ly(db);
     D.line(ctx, xx, yy, xx, yb, { color: withAlpha(c, 0.4), lw: 1.4, dash: [4, 4] });
     D.glowDot(ctx, xx, yy, 6, c, 16, 1);
-    const above = lam === 850 ? -1 : -1;
-    D.text(ctx, l1, xx + 10, yy - 16, { size: 14, family: 'mono', weight: 600, color: c });
-    D.text(ctx, l2, xx + 10, yy + 2, { size: 10.8, family: 'mono', color: 'rgba(222,236,252,0.66)' });
+    D.text(ctx, l1, xx + dx, yy + dy, { size: 14, family: 'mono', weight: 600, color: c, align });
+    D.text(ctx, l2, xx + dx, yy + dy + 17, { size: 10.8, family: 'mono', color: 'rgba(222,236,252,0.72)', align });
   });
   // Rayleigh & kızılötesi etiketleri
-  D.text(ctx, 'Rayleigh saçılması ∝ 1/λ⁴', lx(900), ly(1.25), { size: 11, family: 'mono', color: 'rgba(255,190,140,0.7)' });
-  D.text(ctx, 'kızılötesi soğurum', lx(1620), ly(1.35), { size: 11, family: 'mono', color: 'rgba(255,190,140,0.7)', align: 'center' });
-  D.text(ctx, 'OH⁻ pik', lx(1383), ly(dbAt(1383)) - 10, { size: 10.2, family: 'mono', color: 'rgba(255,177,168,0.72)', align: 'center' });
+  D.text(ctx, 'Rayleigh saçılması ∝ 1/λ⁴', lx(1020), ly(1.85), { size: 11, family: 'mono', color: 'rgba(255,190,140,0.78)' });
+  D.text(ctx, 'kızılötesi soğurum', lx(1628), ly(1.48), { size: 11, family: 'mono', color: 'rgba(255,190,140,0.78)', align: 'center' });
+  D.text(ctx, 'OH⁻ pik', lx(1383), ly(dbAt(1383)) - 12, { size: 10.2, family: 'mono', color: 'rgba(255,177,168,0.78)', align: 'center' });
   D.text(ctx, 'Zayıflama 1550 nm’de ~0,2 dB/km: 100 km’de yalnızca 20 dB. Işık yine de yükselteçsiz onlarca km’de zayıflar.', S.x + 22, S.y + S.h - 12, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.58)' });
 
   // Sağ: dispersiyon türleri & bütçe
@@ -294,42 +354,41 @@ function scene4(E) {
   const L = { x: 44, y: 450, w: 1000, h: 308 };
   D.panel(ctx, L.x, L.y, L.w, L.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'EDFA — ERBİYUM KATKILI FİBER YÜKSELTEÇ (OPTİK ALANDA)', L.x + 22, L.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.95 });
-  // bobin
-  const loopCx = L.x + 430, loopCy = L.y + 172, loopR = 76;
+  // bobin — üst başlık ve alt nottan tamamen bağımsız temiz yerleşim
+  const loopCx = L.x + 454, loopCy = L.y + 156, loopR = 58;
   ctx.save();
-  const rg = ctx.createRadialGradient(loopCx, loopCy, 10, loopCx, loopCy, loopR); rg.addColorStop(0, 'rgba(255,106,193,0.06)'); rg.addColorStop(0.8, 'rgba(255,106,193,0.2)'); rg.addColorStop(1, 'rgba(255,106,193,0.05)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(loopCx, loopCy, loopR, 0, TAU); ctx.fill();
+  const rg = ctx.createRadialGradient(loopCx, loopCy, 8, loopCx, loopCy, loopR); rg.addColorStop(0, 'rgba(255,106,193,0.06)'); rg.addColorStop(0.8, 'rgba(255,106,193,0.2)'); rg.addColorStop(1, 'rgba(255,106,193,0.05)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(loopCx, loopCy, loopR, 0, TAU); ctx.fill();
   // çok renkli sinyal yolları spiral
   const colsW = ['#ff5c5c', '#ffb454', '#6ee7a8', '#5fe3ff', '#8b7bff', '#ff6ac1'];
   colsW.forEach((c, i) => {
-    ctx.strokeStyle = c; ctx.lineWidth = 2.4; ctx.shadowColor = c; ctx.shadowBlur = 12; ctx.globalAlpha = 0.6 + 0.35 * Math.sin(t * 2 + i);
-    ctx.beginPath(); ctx.arc(loopCx, loopCy, 34 + i * 8, -Math.PI * 0.62 + i * 0.08 + t * 0.15, Math.PI * 0.62 + i * 0.08 + t * 0.15 + 0.9); ctx.stroke();
+    ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.shadowColor = c; ctx.shadowBlur = 10; ctx.globalAlpha = 0.6 + 0.35 * Math.sin(t * 2 + i);
+    ctx.beginPath(); ctx.arc(loopCx, loopCy, 24 + i * 6.5, -Math.PI * 0.62 + i * 0.08 + t * 0.15, Math.PI * 0.62 + i * 0.08 + t * 0.15 + 0.9); ctx.stroke();
   });
   ctx.restore();
-  D.circle(ctx, loopCx, loopCy, loopR + 18, { stroke: withAlpha(PK, 0.35), lw: 2, dash: [6, 6] });
-  D.text(ctx, 'Er³⁺ katkılı fiber', loopCx, loopCy + loopR + 40, { size: 12, family: 'mono', weight: 600, color: PK, align: 'center' });
+  D.circle(ctx, loopCx, loopCy, loopR + 14, { stroke: withAlpha(PK, 0.35), lw: 2, dash: [6, 6] });
+  D.text(ctx, 'Er³⁺ katkılı fiber', loopCx, loopCy + loopR + 30, { size: 11.6, family: 'mono', weight: 600, color: PK, align: 'center' });
   // giriş sinyali (zayıf çok renkli)
   for (let i = 0; i < 6; i++) {
-    const yy = loopCy - 40 + i * 16, xStart = L.x + 50, xEnd = L.x + 290;
-    D.arrow(ctx, xStart, yy, xEnd, yy, { color: colsW[i], lw: 2.4, alpha: 0.75, head: 8 });
-    D.glowDot(ctx, lerp(xStart, xEnd, mod(t * 0.5 + i * 0.16, 1)), yy, 2.6, colsW[i], 8, 0.8);
+    const yy = loopCy - 36 + i * 14.5, xStart = L.x + 44, xEnd = L.x + 318;
+    D.arrow(ctx, xStart, yy, xEnd, yy, { color: colsW[i], lw: 2.3, alpha: 0.75, head: 8 });
+    D.glowDot(ctx, lerp(xStart, xEnd, mod(t * 0.5 + i * 0.16, 1)), yy, 2.5, colsW[i], 8, 0.8);
   }
-  D.text(ctx, 'zayıf WDM girişi', L.x + 50, loopCy - 58, { size: 11, family: 'mono', weight: 600, color: 'rgba(222,236,252,0.7)' });
-  // pompa lazerleri
-  [['980 nm', -1], ['1480 nm', 1]].forEach(([lab, dir], i) => {
-    const yy = loopCy + dir * 96, xx = loopCx + dir * 56;
-    D.arrow(ctx, xx, yy + dir * 28, loopCx + dir * 22, loopCy + dir * 52, { color: AM, lw: 2.8, head: 9 });
-    D.text(ctx, `pompa ${lab}`, xx + dir * 6, yy + dir * 42, { size: 11, family: 'mono', weight: 600, color: AM, align: 'center' });
-  });
+  D.text(ctx, 'zayıf WDM girişi', L.x + 44, loopCy - 54, { size: 11, family: 'mono', weight: 600, color: 'rgba(222,236,252,0.7)' });
+  // pompa lazerleri — bobinin sol üstünden ve sağ üstünden temiz açıyla girer
+  D.arrow(ctx, loopCx - 102, L.y + 72, loopCx - 48, loopCy - 46, { color: AM, lw: 2.6, head: 8 });
+  D.text(ctx, 'pompa 980 nm', loopCx - 110, L.y + 64, { size: 11, family: 'mono', weight: 600, color: AM, align: 'center' });
+  D.arrow(ctx, loopCx + 102, L.y + 72, loopCx + 48, loopCy - 46, { color: AM, lw: 2.6, head: 8 });
+  D.text(ctx, 'pompa 1480 nm', loopCx + 112, L.y + 64, { size: 11, family: 'mono', weight: 600, color: AM, align: 'center' });
   // çıkış sinyali (güçlü)
   for (let i = 0; i < 6; i++) {
-    const yy = loopCy - 44 + i * 18, xStart = L.x + 610, xEnd = L.x + 880;
-    D.arrow(ctx, xStart, yy, xEnd, yy, { color: colsW[i], lw: 3.2, alpha: 0.95, head: 10, curve: 0.0 });
+    const yy = loopCy - 40 + i * 16, xStart = L.x + 586, xEnd = L.x + 936;
+    D.arrow(ctx, xStart, yy, xEnd, yy, { color: colsW[i], lw: 3.1, alpha: 0.95, head: 10, curve: 0.0 });
     D.glowDot(ctx, lerp(xStart, xEnd, mod(t * 0.5 + i * 0.16, 1)), yy, 3.4, colsW[i], 12, 0.95);
   }
-  D.text(ctx, 'güçlendirilmiş çıkış', L.x + 610, loopCy - 64, { size: 11, family: 'mono', weight: 600, color: '#f3f9ff' });
-  D.line(ctx, L.x + 578, loopCy, loopCx + loopR + 26, loopCy, { color: 'rgba(255,255,255,0.2)', lw: 2 });
-  D.text(ctx, 'O-E-O dönüşümü YOK', L.x + 42, L.y + L.h - 44, { size: 14, family: 'mono', weight: 600, color: GR });
-  D.text(ctx, 'Tüm dalga boyları aynı anda optik olarak yükselir. Gürültü sayısı ~4–6 dB; ASE gürültüsü zincir boyunca birikir.', L.x + 42, L.y + L.h - 20, { size: 12, family: 'body', color: 'rgba(212,227,246,0.6)' });
+  D.text(ctx, 'güçlendirilmiş çıkış', L.x + 586, loopCy - 58, { size: 11, family: 'mono', weight: 600, color: '#f3f9ff' });
+  D.line(ctx, L.x + 528, loopCy, L.x + 578, loopCy, { color: 'rgba(255,255,255,0.22)', lw: 2 });
+  D.text(ctx, 'O-E-O dönüşümü YOK', L.x + 42, L.y + L.h - 44, { size: 13.5, family: 'mono', weight: 600, color: GR });
+  D.text(ctx, 'Tüm dalga boyları aynı anda optik olarak yükselir. Gürültü sayısı ~4–6 dB; ASE gürültüsü zincir boyunca birikir.', L.x + 42, L.y + L.h - 20, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.62)' });
 
   // Alt sağ: ROADM + lazer notları
   const R = { x: 1064, y: 450, w: 492, h: 308 };
@@ -383,14 +442,25 @@ function scene5(E) {
     const col = [AM, CY, PK, GR, b, AM][i];
     // splitter → ev
     ctx.save(); ctx.strokeStyle = withAlpha(col, 0.34); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(spX + 34, spY); ctx.bezierCurveTo(spX + 120, spY, spX + 90, hy, hx - 36, hy); ctx.stroke(); ctx.restore();
-    // downstream packet (broadcast TDM → sadece seçili zaman dilimi)
-    const sD = mod(t * 0.42 + i * 0.16, 1); const bx = spX + 34 + sD * (hx - 36 - spX - 34), tt = sD;
-    const by = (1 - tt) ** 3 * spY + 3 * (1 - tt) ** 2 * tt * spY + 3 * (1 - tt) * tt * tt * hy + tt ** 3 * hy;
-    D.glowDot(ctx, bx - (1 - sD) * 0 - 16 * (1 - sD), by, 3.2, GR, 10, 0.86 * Math.min(1, sD * 8, (1 - sD) * 8));
-    // upstream burst (TDMA): sadece kendi diliminde
+    // downstream packet (broadcast TDM — tam bezier eğrisi üzerinde)
+    const bezPt = (s) => {
+      const m = 1 - s;
+      const x0b = spX + 34, x1b = spX + 120, x2b = spX + 90, x3b = hx - 36;
+      const bx = m * m * m * x0b + 3 * m * m * s * x1b + 3 * m * s * s * x2b + s * s * s * x3b;
+      const by = m * m * m * spY + 3 * m * m * s * spY + 3 * m * s * s * hy + s * s * s * hy;
+      return [bx, by];
+    };
+    const sD = mod(t * 0.42 + i * 0.16, 1);
+    const [dxB, dyB] = bezPt(sD);
+    D.glowDot(ctx, dxB, dyB, 3.2, GR, 10, 0.86 * Math.min(1, sD * 8, (1 - sD) * 8));
+    // upstream burst (TDMA): sadece kendi diliminde, bezier boyunca geriye doğru
     const slot = Math.floor(mod(t * 0.6, 6));
     if (slot === i) {
-      for (let k = 0; k < 3; k++) { const su = mod(t * 2.2 + k / 3, 1); const ux = lerp(hx - 36, spX + 34, su), uy = hy + (spY - hy) * su; D.glowDot(ctx, ux, uy, 3.8, col, 12, 0.95 * Math.min(1, su * 6, (1 - su) * 6)); }
+      for (let k = 0; k < 3; k++) {
+        const su = mod(t * 2.2 + k / 3, 1);
+        const [ux, uy] = bezPt(1 - su);
+        D.glowDot(ctx, ux, uy, 3.8, col, 12, 0.95 * Math.min(1, su * 6, (1 - su) * 6));
+      }
     }
     // ev + ONT
     D.roundRect(ctx, hx - 30, hy - 22, 64, 44, 9); ctx.fillStyle = 'rgba(8,13,24,0.86)'; ctx.fill(); ctx.strokeStyle = withAlpha(col, 0.6); ctx.lineWidth = 2; ctx.stroke();
@@ -460,7 +530,7 @@ function scene5(E) {
 
   // Sağ alt: dayanıklılık & karşılaştırma
   const RB = { x: 788, y: 588, w: 768, h: 172 };
-  D.panel(ctx, RB.x, RB.y, RB.w, RB.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085), r: 20' });
+  D.panel(ctx, RB.x, RB.y, RB.w, RB.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'NEDEN YEDEKLİLİK? — KABLO KESİNTİLERİ VE ONARIM', RB.x + 22, RB.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.95 });
   const risks = ['çapa / balıkçılık ağı', 'deniz tabanı heyelanı', 'deprem', 'kasıtlı kesme'];
   risks.forEach((r, i) => D.tag(ctx, RB.x + 24 + i * 172, RB.y + 64, r, { color: '#ffd0c7', bg: 'rgba(255,122,107,0.08)', border: withAlpha(RED, 0.28), size: 10.8, upper: false, ls: 0.1 }));

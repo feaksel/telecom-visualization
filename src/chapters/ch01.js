@@ -38,14 +38,15 @@ function scene1(E) {
   D.line(ctx, cx, cy - R - 24, cx, cy + R + 24, { color: 'rgba(255,255,255,0.14)', lw: 1.3 });
   D.text(ctx, 'Re', cx + R + 22, cy + 20, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
   D.text(ctx, 'Im', cx + 10, cy - R - 12, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.5)' });
-  // dönme yayı izi
-  ctx.save(); ctx.strokeStyle = withAlpha(col2, 0.35); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R + 12, theta - 0.7, theta); ctx.stroke(); ctx.restore();
+  // dönme yayı izi (saat yönü tersine, -theta)
+  ctx.save(); ctx.strokeStyle = withAlpha(col2, 0.35); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R + 12, -theta, -theta + 0.7); ctx.stroke(); ctx.restore();
   // faz yayı
   const phA = ep(u, 0.5, 0.62);
   if (phA > 0.01) {
-    D.circle(ctx, cx, cy, 46, { stroke: withAlpha(amber, 0.85 * phA), lw: 2.4 });
-    D.arrow(ctx, cx + 22, cy + 18, cx + 22 + 46 * Math.cos(theta) * 0.82, cy + 18 + 46 * Math.sin(theta) * 0.82, { color: amber, lw: 2, head: 7, alpha: phA, curve: 0.15 });
-    D.text(ctx, 'φ = ωt + φ₀', cx + 60, cy - 58, { size: 13, family: 'mono', weight: 600, color: amber, alpha: phA });
+    D.circle(ctx, cx, cy, 46, { stroke: withAlpha(amber, 0.3 * phA), lw: 1.4 });
+    ctx.save(); ctx.strokeStyle = withAlpha(amber, 0.9 * phA); ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(cx, cy, 46, -mod(theta, TAU), 0, false); ctx.stroke(); ctx.restore();
+    D.text(ctx, 'φ = ωt + φ₀', cx + 56, cy - 58, { size: 13, family: 'mono', weight: 600, color: amber, alpha: phA });
   }
   // phasor
   const tipX = cx + R * Math.cos(theta), tipY = cy - R * Math.sin(theta);
@@ -61,21 +62,23 @@ function scene1(E) {
   // Sağ: dalga paneli
   const P = { x: 552, y: 282, w: 984, h: 452 };
   D.panel(ctx, P.x, P.y, P.w, P.h, { fill: 'rgba(5,10,20,0.55)', stroke: 'rgba(255,255,255,0.085)', r: 22 });
-  D.text(ctx, 'x(t) = A · sin(ωt + φ)', P.x + 24, P.y + 36, { size: 19.5, family: 'mono', weight: 600, color: '#f5f9fe' });
-  D.text(ctx, 'ω = 2πf = 2π / T', P.x + P.w - 24, P.y + 36, { size: 13, family: 'mono', color: 'rgba(208,224,246,0.56)', align: 'right' });
-  const x0 = P.x + 42, x1 = P.x + P.w - 28, w = x1 - x0, yc = cy, amp = R;
+  D.text(ctx, 'x(t) = A · sin(ωt + φ)', P.x + 24, P.y + 32, { size: 18.5, family: 'mono', weight: 600, color: '#f5f9fe' });
+  D.text(ctx, 'ω = 2πf = 2π / T', P.x + P.w - 24, P.y + 32, { size: 13, family: 'mono', color: 'rgba(208,224,246,0.56)', align: 'right' });
+  const x0 = P.x + 42, x1 = P.x + P.w - 28, w = x1 - x0, yc = cy + 14, amp = R - 14;
   // ızgara
   ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.055)'; ctx.lineWidth = 1;
-  for (let i = 1; i < 12; i++) { const xx = x0 + (w * i) / 12; ctx.beginPath(); ctx.moveTo(xx, P.y + 60); ctx.lineTo(xx, yc + amp + 26); ctx.stroke(); }
+  for (let i = 1; i < 12; i++) { const xx = x0 + (w * i) / 12; ctx.beginPath(); ctx.moveTo(xx, P.y + 66); ctx.lineTo(xx, yc + amp + 24); ctx.stroke(); }
   for (let j = -2; j <= 2; j++) { const yy = yc - (amp * j) / 2; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke(); }
   ctx.restore();
   D.line(ctx, x0, yc, x1, yc, { color: 'rgba(255,255,255,0.2)', lw: 1.5 });
   D.line(ctx, x1, yc - amp - 14, x1, yc + amp + 14, { color: 'rgba(255,255,255,0.12)', lw: 1.2 });
-  // dalga: sağ uç şimdiki an
+  // dalga: sağ uç şimdiki an (amp negatif → +sin yukarı, fazör ucuna birebir bağlanır)
   const waveFn = (uu) => Math.sin(theta - (1 - uu) * TAU * 1.62);
-  D.plot(ctx, waveFn, { x: x0, y: yc, w, amp, color: col, lw: 3.4, samples: 360, glow: 18 });
-  // bağlantı çizgisi (fazör ucundan sağ uca)
-  D.line(ctx, tipX, tipY, x1, yc - R * Math.sin(theta), { color: withAlpha(amber, 0.2), lw: 1.3, dash: [4, 6] });
+  D.plot(ctx, waveFn, { x: x0, y: yc, w, amp: -amp, color: col, lw: 3.4, samples: 360, glow: 18 });
+  // bağlantı çizgisi (fazör ucundan sağ uca — aynı sinüs yüksekliği)
+  const waveNowY = yc - amp * Math.sin(theta);
+  D.line(ctx, tipX, tipY, x1, waveNowY, { color: withAlpha(amber, 0.28), lw: 1.4, dash: [4, 6] });
+  D.glowDot(ctx, x1, waveNowY, 5.2, col, 14, 1);
   // tepe ve periyot işaretleri
   const freqA = ep(u, 0.34, 0.46);
   if (freqA > 0.01) {
@@ -88,13 +91,13 @@ function scene1(E) {
     }
     peaks.sort((p, q) => p - q);
     if (peaks.length >= 2) {
-      const p1 = peaks[0], p2 = peaks[1], yy = yc - amp - 16;
+      const p1 = peaks[0], p2 = peaks[1], yy = yc - amp - 12;
       D.line(ctx, p1, yy, p2, yy, { color: amber, lw: 1.8, alpha: freqA });
       D.line(ctx, p1, yy - 5, p1, yy + 5, { color: amber, lw: 1.8, alpha: freqA });
       D.line(ctx, p2, yy - 5, p2, yy + 5, { color: amber, lw: 1.8, alpha: freqA });
       D.line(ctx, p1, yy, p1, yc - amp, { color: withAlpha(amber, 0.3), lw: 1, dash: [3, 4], alpha: freqA });
       D.line(ctx, p2, yy, p2, yc - amp, { color: withAlpha(amber, 0.3), lw: 1, dash: [3, 4], alpha: freqA });
-      D.text(ctx, 'T = 1/f (periyot)', (p1 + p2) / 2, yy - 12, { size: 13, family: 'mono', weight: 600, color: amber, align: 'center', alpha: freqA });
+      D.text(ctx, 'T = 1/f (periyot)', (p1 + p2) / 2, yy - 10, { size: 12.5, family: 'mono', weight: 600, color: amber, align: 'center', alpha: freqA });
     }
     // genlik oku (sağda tepe noktasından merkeze)
     const pxg = x1 - 26;
@@ -141,7 +144,10 @@ function scene2(E) {
   D.plot(ctx, (uu) => clamp(sumF(uu), -1.35, 1.35), { x: lx0, y: lyc, w: lw, amp: lamp, color: amber, lw: 3.2, samples: 380, glow: 16 });
   D.text(ctx, 'kesikli: hedef kare dalga', lx0, Lp.y + Lp.h - 18, { size: 11, family: 'mono', color: 'rgba(208,224,246,0.46)' });
   const gibbs = N >= 3 ? ep(u, 0.26, 0.36) : 0;
-  D.tag(ctx, Lp.x + Lp.w - 20, Lp.y + Lp.h - 22, `Gibbs taşması ≈ %${fmt(((Math.max(...Array.from({ length: 90 }, (_, i) => sumF(i / 90)) ) / 1) - 1) * 100, 1)}`, { color: amber, bg: 'rgba(251,191,36,0.1)', border: 'rgba(251,191,36,0.3)', size: 11, align: 'right', alpha: gibbs, upper: false, ls: 0.3 });
+  // Gibbs taşması = sıçrama yüksekliğinin (Δ = 2, -1→+1) yüzdesi (~%9,0)
+  const peakVal = Math.max(...Array.from({ length: 180 }, (_, i) => sumF(i / 180)));
+  const gibbsPct = Math.max(0, ((peakVal - 1) / 2) * 100);
+  D.tag(ctx, Lp.x + Lp.w - 20, Lp.y + Lp.h - 22, `Gibbs taşması ≈ %${fmt(gibbsPct, 1)}`, { color: amber, bg: 'rgba(251,191,36,0.1)', border: 'rgba(251,191,36,0.3)', size: 11, align: 'right', alpha: gibbs, upper: false, ls: 0.3 });
 
   // Prizma
   const prX = 548, prY = 420, prW = 154, prH = 134;
@@ -256,33 +262,33 @@ function scene3(E) {
   D.panel(ctx, R.x, R.y, R.w, R.h, { fill: 'rgba(5,10,20,0.58)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'FREKANS ALANI — |X(f)| = τ·|sinc(fτ)|', R.x + 22, R.y + 30, { size: 10.8, family: 'mono', weight: 600, color: a, ls: 1.25 });
   D.text(ctx, 'ilk sıfır: f = 1/τ', R.x + R.w - 22, R.y + 30, { size: 12.5, family: 'mono', weight: 600, color: amber, align: 'right' });
-  const rx0 = R.x + 30, rx1 = R.x + R.w - 30, rw = rx1 - rx0, ryc = R.y + 236, ramp = 104;
+  const rx0 = R.x + 30, rx1 = R.x + R.w - 30, rw = rx1 - rx0, ryc = R.y + 332, ramp = 186;
   D.line(ctx, rx0, ryc, rx1, ryc, { color: 'rgba(255,255,255,0.2)', lw: 1.4 });
-  D.text(ctx, '0', (rx0 + rx1) / 2, ryc + 24, { size: 11.5, family: 'mono', color: 'rgba(206,222,244,0.55)', align: 'center' });
-  D.text(ctx, 'f →', rx1, ryc + 24, { size: 11.5, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
+  D.text(ctx, '0', (rx0 + rx1) / 2, ryc + 22, { size: 11.5, family: 'mono', color: 'rgba(206,222,244,0.55)', align: 'center' });
+  D.text(ctx, 'f →', rx1, ryc + 22, { size: 11.5, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
   // ızgara
   ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
-  for (let i = 1; i < 10; i++) { const xx = rx0 + (rw * i) / 10; ctx.beginPath(); ctx.moveTo(xx, R.y + 62); ctx.lineTo(xx, ryc + ramp + 30); ctx.stroke(); }
+  for (let i = 1; i < 10; i++) { const xx = rx0 + (rw * i) / 10; ctx.beginPath(); ctx.moveTo(xx, R.y + 62); ctx.lineTo(xx, ryc + 8); ctx.stroke(); }
   ctx.restore();
-  // sinc eğrisi (piksel uzayında)
+  // |sinc(fτ)| eğrisi (piksel uzayında — yukarı pozitif)
   const cxm = (rx0 + rx1) / 2, halfW = rw / 2;
-  const sincFn = (uu) => {
+  const sincAbsFn = (uu) => {
     const off = (uu * 2 - 1) * halfW;
     const ang = (Math.PI * off) / zeroPx;
-    return Math.abs(ang) < 1e-6 ? 1 : Math.sin(ang) / ang;
+    return Math.abs(ang) < 1e-6 ? 1 : Math.abs(Math.sin(ang) / ang);
   };
   // dolgu
   ctx.save(); ctx.beginPath(); ctx.moveTo(rx0, ryc);
-  for (let i = 0; i <= 420; i++) { const uu = i / 420; const v = sincFn(uu); ctx.lineTo(rx0 + rw * uu, ryc - ramp * v); }
-  ctx.lineTo(rx1, ryc); ctx.closePath(); const fg = ctx.createLinearGradient(0, ryc - ramp, 0, ryc); fg.addColorStop(0, withAlpha(b, 0.24)); fg.addColorStop(1, withAlpha(b, 0.02)); ctx.fillStyle = fg; ctx.fill(); ctx.restore();
-  D.plot(ctx, sincFn, { x: rx0, y: ryc, w: rw, amp: ramp, color: b, lw: 3, samples: 520, glow: 14 });
+  for (let i = 0; i <= 420; i++) { const uu = i / 420; const v = sincAbsFn(uu); ctx.lineTo(rx0 + rw * uu, ryc - ramp * v); }
+  ctx.lineTo(rx1, ryc); ctx.closePath(); const fg = ctx.createLinearGradient(0, ryc - ramp, 0, ryc); fg.addColorStop(0, withAlpha(b, 0.28)); fg.addColorStop(1, withAlpha(b, 0.02)); ctx.fillStyle = fg; ctx.fill(); ctx.restore();
+  D.plot(ctx, sincAbsFn, { x: rx0, y: ryc, w: rw, amp: -ramp, color: b, lw: 3, samples: 520, glow: 14 });
   // ilk sıfır işaretleri
   [cxm - zeroPx, cxm + zeroPx].forEach((zx, i) => {
     if (zx < rx0 + 6 || zx > rx1 - 6) return;
-    D.line(ctx, zx, ryc - ramp - 14, zx, ryc + 16, { color: withAlpha(amber, 0.7), lw: 1.5, dash: [4, 5] });
-    D.text(ctx, i === 0 ? '−1/τ' : '+1/τ', zx, ryc - ramp - 24, { size: 12, family: 'mono', weight: 600, color: amber, align: 'center' });
+    D.line(ctx, zx, ryc - ramp - 12, zx, ryc + 10, { color: withAlpha(amber, 0.7), lw: 1.5, dash: [4, 5] });
+    D.text(ctx, i === 0 ? '−1/τ' : '+1/τ', zx, ryc - ramp - 20, { size: 12, family: 'mono', weight: 600, color: amber, align: 'center' });
   });
-  D.text(ctx, 'ana lob genişliği = 2/τ', cxm, ryc - ramp + 20, { size: 12, family: 'mono', weight: 600, color: 'rgba(236,245,254,0.76)', align: 'center' });
+  D.text(ctx, 'ana lob genişliği = 2/τ', cxm, ryc - ramp * 0.45, { size: 12, family: 'mono', weight: 600, color: 'rgba(236,245,254,0.82)', align: 'center' });
   D.text(ctx, 'yan loblar yüksek kenar hızını (keskin köşeyi) taşır', R.x + 24, R.y + R.h - 20, { size: 12, family: 'body', color: 'rgba(208,224,246,0.52)' });
 
   // Alt: takas şeridi

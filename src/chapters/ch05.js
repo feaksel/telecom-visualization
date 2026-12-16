@@ -380,15 +380,19 @@ function scene4(E) {
   D.line(ctx, gx0, gy1, gx1 + 6, gy1, { color: 'rgba(255,255,255,0.24)', lw: 1.4 });
   [-2, 0, 2, 4, 6, 8, 10].forEach((db) => D.text(ctx, `${db}`, bx(db), gy1 + 18, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.55)', align: 'center' }));
   ['1e0', '1e-2', '1e-4', '1e-6'].forEach((l, i) => D.text(ctx, l, gx0 - 10, by(Math.pow(10, -2 * i)), { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right', baseline: 'middle' }));
-  D.text(ctx, 'Eb/N₀ (dB)', gx1, gy1 + 18, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.52)', align: 'right' });
-  // Shannon sınırı R=1/2: -0.82 dB
+  D.text(ctx, 'Eb/N₀ (dB)', gx1 + 16, gy1 + 18, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.52)', align: 'left' });
+  // Shannon sınırı R=1/2: -0.82 dB (etiket sol-altta açık alanda, eğrilerle çakışmaz)
   const shX = bx(-0.82);
   D.line(ctx, shX, gy0, shX, gy1, { color: withAlpha(RED, 0.7), lw: 2, dash: [6, 5] });
-  D.tag(ctx, shX + 8, gy0 + 16, 'Shannon sınırı (R=1/2): −0,82 dB', { color: '#ffc1ba', bg: 'rgba(34,10,12,0.9)', border: withAlpha(RED, 0.32), size: 10.8, align: 'left', upper: false, ls: 0.2 });
-  // eğriler
+  D.tag(ctx, shX + 8, gy1 - 18, 'Shannon sınırı (R=1/2): −0,82 dB', { color: '#ffc1ba', bg: 'rgba(34,10,12,0.92)', border: withAlpha(RED, 0.35), size: 10.6, align: 'left', upper: false, ls: 0.2 });
+  // eğriler — gerçekçi Hamming(7,4) sert karar formülü (yüksek SNR'da kodlama kazancı)
+  const hammingBer = (db) => {
+    const p = qfunc(Math.sqrt(2 * (4 / 7) * Math.pow(10, db / 10)));
+    return Math.min(0.5, 9 * p * p * Math.pow(1 - p, 5) + 15 * p * p * p);
+  };
   const curves = [
     { n: 'Kodlamasız BPSK', col: '#9aa8bd', fn: (db) => qfunc(Math.sqrt(2 * Math.pow(10, db / 10))), lw: 2.4 },
-    { n: 'Hamming(7,4)', col: CY, fn: (db) => qfunc(Math.sqrt(2 * Math.pow(10, (db - 2.2) / 10))) * 1.0, lw: 2.2 },
+    { n: 'Hamming(7,4)', col: CY, fn: hammingBer, lw: 2.2 },
     { n: 'Turbo (R≈1/2)', col: b, fn: (db) => Math.min(0.5, Math.pow(10, clamp(-(db - 1.1) * 3.4 - 0.5, -7, -0.4))), lw: 2.4 },
     { n: 'LDPC (R≈1/2)', col: a, fn: (db) => Math.min(0.5, Math.pow(10, clamp(-(db - 0.95) * 4.2 - 0.5, -7, -0.4))), lw: 2.8 },
     { n: 'Polar (R=1/2)', col: GR, fn: (db) => Math.min(0.5, Math.pow(10, clamp(-(db - 0.75) * 4.8 - 0.5, -7, -0.4))), lw: 2.8 },

@@ -168,8 +168,8 @@ function scene2(E) {
       D.roundRect(ctx, px - 10, y + 11, 20, 14, 4); ctx.fillStyle = withAlpha(ulColor(k), 0.9); ctx.fill();
     }
   });
-  D.text(ctx, '↑ paketler bantlar arasında paylaştırılır', R.x + 320, R.y + 188, { size: 10.5, family: 'mono', color: 'rgba(212,227,246,0.56)', align: 'center' });
-  D.text(ctx, 'MLO: toplam verim ↑, gecikme ~ms seviyesine ↓; bir banttaki parazit anında diğerine kaydırılır. Wi-Fi 7 ayrıca 320 MHz, 4096-QAM ve ön-ek delme getirir.', R.x + 22, R.y + 216, { size: 12, family: 'body', color: 'rgba(212,227,246,0.62)' });
+  D.text(ctx, '↑ paketler bantlar arasında paylaştırılır', R.x + 320, R.y + 190, { size: 10.5, family: 'mono', color: 'rgba(212,227,246,0.56)', align: 'center' });
+  D.paragraph(ctx, 'MLO: toplam verim ↑, gecikme ~ms seviyesine ↓; bir banttaki parazit anında diğerine kaydırılır. Wi-Fi 7 ayrıca 320 MHz, 4096-QAM ve ön-ek delme getirir.', R.x + 22, R.y + 214, R.w - 44, { size: 11.4, color: 'rgba(212,227,246,0.62)', lh: 1.4, maxLines: 2 });
 }
 function ulColor(k) { return [CY, AM, VI, GR][k % 4]; }
 
@@ -186,34 +186,34 @@ function scene3(E) {
   const L = { x: 44, y: 214, w: 656, h: 350 };
   D.panel(ctx, L.x, L.y, L.w, L.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'HÜCRE PLANLAMASI — FREKANS YENİDEN KULLANIMI (N=3)', L.x + 22, L.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.9 });
-  const R = 62, hx = Math.sqrt(3) * R, hy = 1.5 * R;
-  const ccx = L.x + 330, ccy = L.y + 190;
+  const R = 50, hx = Math.sqrt(3) * R, hy = 1.5 * R;
+  const ccx = L.x + 328, ccy = L.y + 158;
   const cols3 = [withAlpha(CY, 0.3), withAlpha(AM, 0.3), withAlpha(VI, 0.3)];
   const strokes = [CY, AM, VI];
   for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) {
     const x = ccx + hx * (q + r / 2), y = ccy + hy * r;
-    if (Math.hypot(x - ccx, y - ccy) > 185) continue;
+    if (Math.hypot(x - ccx, y - ccy) > 152 || Math.abs(y - ccy) > 96) continue;
     const ci = ((q - r) % 3 + 3) % 3;
     hexPath(ctx, x, y, R - 3); ctx.fillStyle = cols3[ci]; ctx.fill(); ctx.strokeStyle = withAlpha(strokes[ci], 0.65); ctx.lineWidth = 1.8; ctx.stroke();
-    D.text(ctx, ['A', 'B', 'C'][ci], x, y - 4, { size: 13, family: 'mono', weight: 600, color: strokes[ci], align: 'center' });
-    D.text(ctx, 'f' + (ci + 1), x, y + 14, { size: 9.8, family: 'mono', color: 'rgba(212,227,246,0.6)', align: 'center' });
+    D.text(ctx, ['A', 'B', 'C'][ci], x, y - 4, { size: 12.5, family: 'mono', weight: 600, color: strokes[ci], align: 'center' });
+    D.text(ctx, 'f' + (ci + 1), x, y + 13, { size: 9.6, family: 'mono', color: 'rgba(212,227,246,0.6)', align: 'center' });
   }
   // baz istasyonları
-  [[ccx, ccy], [ccx + hx, ccy], [ccx - hx, ccy + hy], [ccx + hx * 0.5, ccy + hy * 1.0]].forEach(([x, y], i) => {
-    D.line(ctx, x, y + 4, x, y - 18, { color: 'rgba(255,255,255,0.6)', lw: 2.2 });
-    D.circle(ctx, x, y - 20, 3.5, { fill: '#fff' });
-    for (let k = 0; k < 2; k++) { ctx.save(); ctx.globalAlpha = 0.4 - k * 0.15; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y - 20, 14 + k * 12, -0.7, 0.7); ctx.stroke(); ctx.restore(); }
+  [[ccx, ccy], [ccx + hx, ccy], [ccx - hx, ccy + hy], [ccx + hx * 0.5, ccy + hy]].forEach(([x, y]) => {
+    D.line(ctx, x, y + 4, x, y - 16, { color: 'rgba(255,255,255,0.6)', lw: 2 });
+    D.circle(ctx, x, y - 18, 3.2, { fill: '#fff' });
+    for (let k = 0; k < 2; k++) { ctx.save(); ctx.globalAlpha = 0.4 - k * 0.15; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 18, 12 + k * 10, -0.7, 0.7); ctx.stroke(); ctx.restore(); }
   });
   // UE hareketi + handover
   const ang = mod(t * 0.1, 1) * TAU;
-  const ux = ccx + Math.cos(ang) * 118, uy = ccy + Math.sin(ang) * 72;
-  D.glowDot(ctx, ux, uy, 6.5, '#fff', 18, 1);
-  D.circle(ctx, ux, uy, 11, { stroke: a, lw: 2.4 });
-  D.text(ctx, 'UE', ux + 18, uy + 4, { size: 10.8, family: 'mono', weight: 600, color: '#fff' });
-  D.tag(ctx, L.x + 22, L.y + 300, 'aynı frekans (f1) farklı hücrelerde tekrar kullanılır → kapasite artar', { color: '#dff4fd', bg: 'rgba(8,13,24,0.84)', border: withAlpha(CY, 0.26), size: 10.5, upper: false, ls: 0.12 });
-  D.tag(ctx, L.x + L.w - 22, L.y + 300, 'handover: oturum kesilmeden baz istasyonu değişir', { color: '#ffe9c9', bg: 'rgba(8,13,24,0.84)', border: withAlpha(AM, 0.26), size: 10.5, upper: false, ls: 0.12, align: 'right' });
-  D.line(ctx, L.x + 20, L.y + 322, L.x + L.w - 20, L.y + 322, { color: 'rgba(255,255,255,0.08)', lw: 1 });
-  D.text(ctx, 'Kenar hücrelerde girişim planlama ister; kullanıcı hücreler arasında gezerken ağ bağlantıyı devreder, SIM/AKA kimlik doğrular.', L.x + 22, L.y + 342, { size: 11.5, body: 'body', family: 'body', color: 'rgba(212,227,246,0.58)' });
+  const ux = ccx + Math.cos(ang) * 96, uy = ccy + Math.sin(ang) * 56;
+  D.glowDot(ctx, ux, uy, 6, '#fff', 16, 1);
+  D.circle(ctx, ux, uy, 10, { stroke: a, lw: 2.2 });
+  D.text(ctx, 'UE', ux + 16, uy + 4, { size: 10.6, family: 'mono', weight: 600, color: '#fff' });
+  D.tag(ctx, L.x + 20, L.y + 278, 'f1 uzak hücrede tekrar → kapasite ↑', { color: '#dff4fd', bg: 'rgba(8,13,24,0.88)', border: withAlpha(CY, 0.28), size: 10.1, upper: false, ls: 0.08 });
+  D.tag(ctx, L.x + L.w - 20, L.y + 278, 'handover: kesintisiz devir', { color: '#ffe9c9', bg: 'rgba(8,13,24,0.88)', border: withAlpha(AM, 0.28), size: 10.1, upper: false, ls: 0.08, align: 'right' });
+  D.line(ctx, L.x + 20, L.y + 300, L.x + L.w - 20, L.y + 300, { color: 'rgba(255,255,255,0.08)', lw: 1 });
+  D.paragraph(ctx, 'Kenar hücrelerde girişim planlama ister; kullanıcı gezerken ağ bağlantıyı devreder, SIM/AKA kimlik doğrular.', L.x + 22, L.y + 314, L.w - 44, { size: 10.8, color: 'rgba(212,227,246,0.58)', lh: 1.38, maxLines: 2 });
 
   // Sağ üst: nesil kartları
   const R2 = { x: 720, y: 214, w: 836, h: 350 };
@@ -254,7 +254,7 @@ function scene3(E) {
     D.text(ctx, s, x + 14, y + 42, { size: 10.5, family: 'body', color: 'rgba(212,227,246,0.58)' });
     if (mode === 0) { for (let c = 0; c < 4; c++) { D.roundRect(ctx, x + 14 + c * 82, y + 58, 74, 28, 5); ctx.fillStyle = withAlpha(uCols[c], 0.6); ctx.fill(); D.text(ctx, `K${c + 1}`, x + 51 + c * 82, y + 73, { size: 11, family: 'mono', weight: 600, color: '#07101a', align: 'center', baseline: 'middle' }); } }
     else if (mode === 1) { for (let c = 0; c < 4; c++) for (let tslot = 0; tslot < 4; tslot++) { D.roundRect(ctx, x + 14 + tslot * 82, y + 58, 74, 28, 5); ctx.fillStyle = c === tslot ? withAlpha(uCols[c], 0.7) : 'rgba(255,255,255,0.045)'; ctx.fill(); if (c === tslot) D.text(ctx, `K${c + 1}`, x + 51 + tslot * 82, y + 73, { size: 11, family: 'mono', weight: 600, color: '#07101a', align: 'center', baseline: 'middle' }); } }
-    else if (mode === 2) { for (let c = 0; c < 4; c++) { for (let kk = 0; kk < 16; kk++) { D.circle(ctx, x + 26 + kk * 20.5, y + 62 + c * 13, 4.6, { fill: uCols[c], alpha: ((kk * 7 + c * 3) % 5 < 2.5) ? 0.85 : 0.18 + 0.05 * Math.sin(t * 3 + kk) }); } D.text(ctx, `K${c + 1}`, x + w - 34, y + 66 + c * 13, { size: 9.5, family: 'mono', weight: 600, color: uCols[c], baseline: 'middle' }); } }
+    else if (mode === 2) { for (let c = 0; c < 4; c++) { for (let kk = 0; kk < 16; kk++) { D.circle(ctx, x + 20 + kk * 18.2, y + 62 + c * 13, 4.3, { fill: uCols[c], alpha: ((kk * 7 + c * 3) % 5 < 2.5) ? 0.85 : 0.18 + 0.05 * Math.sin(t * 3 + kk) }); } D.text(ctx, `K${c + 1}`, x + w - 16, y + 63 + c * 13, { size: 9.5, family: 'mono', weight: 600, color: uCols[c], align: 'right', baseline: 'middle' }); } }
     else { for (let rr2 = 0; rr2 < 4; rr2++) for (let cc = 0; cc < 12; cc++) { const usr = (rr2 + Math.floor(cc / 3)) % 4; D.roundRect(ctx, x + 14 + cc * 27, y + 58 + rr2 * 12, 24, 9, 2); ctx.fillStyle = withAlpha(uCols[usr], 0.72); ctx.fill(); } }
   });
 }
@@ -381,59 +381,70 @@ function scene5(E) {
   const L = { x: 44, y: 214, w: 680, h: 546 };
   D.panel(ctx, L.x, L.y, L.w, L.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'KABLOSUZ MENZİL MERDİVENİ — LOGARİTMİK ÖLÇEK', L.x + 22, L.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.9 });
-  const cx = L.x + 320, cy = L.y + 334;
+  const cx = L.x + 340, cy = L.y + 232;
   const rings = [
-    { r: 48, l: 'NFC / RFID', s: '~10 cm · 13,56 MHz', c: PK }, { r: 98, l: 'BLE · Zigbee/Thread', s: '10–100 m · 2,4 GHz · düşük güç', c: VI },
-    { r: 152, l: 'Wi-Fi', s: '~100 m · 2,4/5/6 GHz · yüksek hız', c: CY }, { r: 212, l: 'LoRa / LoRaWAN', s: '2–15 km · sub-GHz CSS · düşük hız', c: GR },
-    { r: 270, l: 'Hücresel (4G/5G)', s: '1–30 km · lisanslı spektrum', c: AM },
+    { r: 38, l: 'NFC / RFID', ang: -Math.PI * 0.22, c: PK },
+    { r: 72, l: 'BLE · Zigbee', ang: -Math.PI * 0.78, c: VI },
+    { r: 108, l: 'Wi-Fi', ang: -Math.PI * 0.26, c: CY },
+    { r: 144, l: 'LoRa / LoRaWAN', ang: -Math.PI * 0.72, c: GR },
+    { r: 178, l: 'Hücresel (4G/5G)', ang: -Math.PI * 0.42, c: AM },
   ];
+  ctx.save();
+  D.roundRect(ctx, L.x + 8, L.y + 40, L.w - 16, 376, 12);
+  ctx.clip();
   rings.forEach((rg, i) => {
     const k = ep(u, 0.04 + i * 0.1, 0.28 + i * 0.1);
-    D.circle(ctx, cx, cy, rg.r * k, { stroke: withAlpha(rg.c, 0.3 + 0.14 * Math.sin(t * 1.4 + i)), lw: 1.8, dash: i % 2 ? [6, 6] : null });
-    const ang = -Math.PI * 0.62 + i * 0.08;
-    const tx = cx + Math.cos(ang) * rg.r, ty = cy + Math.sin(ang) * rg.r;
+    D.circle(ctx, cx, cy, rg.r * k, { stroke: withAlpha(rg.c, 0.34 + 0.14 * Math.sin(t * 1.4 + i)), lw: 1.8, dash: i % 2 ? [6, 6] : null });
+    const tagR = i === 0 ? rg.r + 36 : rg.r;
+    const tx = cx + Math.cos(rg.ang) * tagR, ty = cy + Math.sin(rg.ang) * tagR;
     if (k > 0.95) {
-      D.tag(ctx, tx, ty, `${rg.l}`, { color: rg.c, bg: 'rgba(8,13,24,0.92)', border: withAlpha(rg.c, 0.4), size: 11, align: 'center', upper: false, ls: 0.15 });
+      D.tag(ctx, tx, ty, rg.l, { color: rg.c, bg: 'rgba(8,13,24,0.92)', border: withAlpha(rg.c, 0.42), size: 10.4, align: 'center', upper: false, ls: 0.1 });
     }
   });
   // merkez cihaz
-  D.roundRect(ctx, cx - 18, cy - 30, 36, 60, 8); ctx.fillStyle = 'rgba(8,13,24,0.95)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.stroke();
-  D.glowDot(ctx, cx, cy, 4, '#fff', 10, 1);
-  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.3 - k * 0.08; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cx, cy, 24 + k * 16 + mod(t * 14, 16), 0, TAU); ctx.stroke(); ctx.restore(); }
+  D.roundRect(ctx, cx - 14, cy - 22, 28, 44, 6); ctx.fillStyle = 'rgba(8,13,24,0.95)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  D.glowDot(ctx, cx, cy, 3.6, '#fff', 10, 1);
+  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.28 - k * 0.08; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, 18 + k * 12 + mod(t * 12, 12), 0, TAU); ctx.stroke(); ctx.restore(); }
+  ctx.restore();
+  D.line(ctx, L.x + 20, L.y + 418, L.x + L.w - 20, L.y + 418, { color: 'rgba(255,255,255,0.08)', lw: 1 });
   // açıklama listesi
   const legend = [['NFC / RFID', '13,56 MHz endüktif kuplaj · kart, ödeme, etiket · cm', PK], ['BLE', '2,4 GHz GFSK · 1–2 Mbit/s · saat, kulaklık, sensör', VI], ['Zigbee / Thread', '802.15.4 · 250 kbit/s · örgü (mesh) · Matter', VI], ['LoRa', 'chirp spread spectrum · 0,3–50 kbit/s · yıllarca pil', GR], ['Hücresel', 'lisanslı bant · hücre el değiştirme · geniş kapsama', AM]];
-  legend.forEach(([k, v, c], i) => { const y = L.y + 430 + i * 22; D.circle(ctx, L.x + 30, y - 4, 4, { fill: c }); D.text(ctx, k, L.x + 44, y, { size: 10.5, family: 'mono', weight: 600, color: c }); D.text(ctx, v, L.x + 168, y, { size: 10.8, family: 'body', color: 'rgba(212,227,246,0.6)' }); });
+  legend.forEach(([k, v, c], i) => { const y = L.y + 436 + i * 22; D.circle(ctx, L.x + 30, y - 4, 4, { fill: c }); D.text(ctx, k, L.x + 44, y, { size: 10.5, family: 'mono', weight: 600, color: c }); D.text(ctx, v, L.x + 168, y, { size: 10.8, family: 'body', color: 'rgba(212,227,246,0.6)' }); });
 
   // Sağ üst: yörüngeler
   const R1 = { x: 744, y: 214, w: 812, h: 300 };
   D.panel(ctx, R1.x, R1.y, R1.w, R1.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'YÖRÜNGELER — YÜKSEKLİK GECİKMEYİ VE KAPSAMAYI BELİRLER', R1.x + 22, R1.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.9 });
-  // Dünya yayı
-  const ex = R1.x + 180, ey = R1.y + 480, er = 250;
-  const eg = ctx.createRadialGradient(ex, ey, 40, ex, ey, er); eg.addColorStop(0, 'rgba(90,215,232,0.25)'); eg.addColorStop(1, 'rgba(90,215,232,0.05)');
-  ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, er, -Math.PI * 0.72, -Math.PI * 0.28); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fillStyle = eg; ctx.fill(); ctx.strokeStyle = withAlpha(CY, 0.6); ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
-  D.text(ctx, 'Dünya', ex + 10, R1.y + 268, { size: 12, family: 'mono', weight: 600, color: CY });
-  // yörünge yayları (merkez Dünya merkezi)
+  // Dünya ve yörünge yaylarını R1 paneli içine kliple
+  ctx.save();
+  D.roundRect(ctx, R1.x + 8, R1.y + 38, R1.w - 16, R1.h - 68, 12);
+  ctx.clip();
+  const ex = R1.x + 258, ey = R1.y + 422, er = 188;
+  const eg = ctx.createRadialGradient(ex, ey, 30, ex, ey, er); eg.addColorStop(0, 'rgba(90,215,232,0.28)'); eg.addColorStop(1, 'rgba(90,215,232,0.06)');
+  ctx.beginPath(); ctx.arc(ex, ey, er, -Math.PI * 0.78, -Math.PI * 0.22); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fillStyle = eg; ctx.fill(); ctx.strokeStyle = withAlpha(CY, 0.65); ctx.lineWidth = 2.4; ctx.stroke();
+  D.text(ctx, 'Dünya', ex, R1.y + 258, { size: 12, family: 'mono', weight: 600, color: CY, align: 'center' });
   const orbits = [
-    { r: 290, n: 'LEO · ~550 km', c: GR, sats: 9, sp: 0.22, note: 'RTT ~20–40 ms (uçtan uca)' },
-    { r: 352, n: 'MEO · ~20 200 km (GNSS)', c: VI, sats: 4, sp: 0.12, note: 'GPS: 4+ uydu, pseudorange' },
-    { r: 418, n: 'GEO · 35 786 km', c: AM, sats: 2, sp: 0.05, note: 'tek yön ~119 ms · RTT ≥ 238 ms' },
+    { r: 228, n: 'LEO · ~550 km', c: GR, sats: 7, sp: 0.22, note: 'LEO: RTT ~20–40 ms (uçtan uca)' },
+    { r: 280, n: 'MEO · ~20 200 km (GNSS)', c: VI, sats: 4, sp: 0.12, note: 'MEO: GPS 4+ uydu, pseudorange' },
+    { r: 334, n: 'GEO · 35 786 km', c: AM, sats: 2, sp: 0.05, note: 'GEO: tek yön ~119 ms · RTT ≥ 238 ms' },
   ];
-  orbits.forEach((o, oi) => {
-    // yay: açı -150°..-30°
-    const a0 = -Math.PI * 0.82, a1 = -Math.PI * 0.18;
-    ctx.save(); ctx.strokeStyle = withAlpha(o.c, 0.32); ctx.lineWidth = 1.6; ctx.setLineDash([5, 7]); ctx.beginPath(); ctx.arc(ex, ey, o.r, a0, a1); ctx.stroke(); ctx.restore();
-    // uydular
+  orbits.forEach((o) => {
+    const a0 = -Math.PI * 0.76, a1 = -Math.PI * 0.24;
+    ctx.save(); ctx.strokeStyle = withAlpha(o.c, 0.36); ctx.lineWidth = 1.6; ctx.setLineDash([5, 7]); ctx.beginPath(); ctx.arc(ex, ey, o.r, a0, a1); ctx.stroke(); ctx.restore();
     for (let k = 0; k < o.sats; k++) {
-      const ang = lerp(a0, a1, (k + 0.5) / o.sats) + Math.sin(t * o.sp + k) * 0.05;
+      const ang = lerp(a0, a1, (k + 0.5) / o.sats) + Math.sin(t * o.sp + k) * 0.04;
       const sx = ex + Math.cos(ang) * o.r, sy = ey + Math.sin(ang) * o.r;
-      D.circle(ctx, sx, sy, 9, { fill: D.mix('#081019', o.c, 0.3), stroke: o.c, lw: 1.8 });
-      D.line(ctx, sx - 15, sy, sx + 15, sy, { color: withAlpha(o.c, 0.7), lw: 2 });
-      if (k === Math.floor(o.sats / 2)) D.text(ctx, o.n, sx, sy - 20, { size: 10.4, family: 'mono', weight: 600, color: o.c, align: 'center' });
+      D.circle(ctx, sx, sy, 7.5, { fill: D.mix('#081019', o.c, 0.3), stroke: o.c, lw: 1.8 });
+      D.line(ctx, sx - 13, sy, sx + 13, sy, { color: withAlpha(o.c, 0.7), lw: 1.8 });
+      if (k === Math.floor(o.sats / 2)) D.text(ctx, o.n, sx, sy - 16, { size: 10.2, family: 'mono', weight: 600, color: o.c, align: 'center' });
     }
-    D.text(ctx, o.note, R1.x + R1.w - 26, R1.y + 70 + oi * 26, { size: 11, family: 'mono', weight: 600, color: o.c, align: 'right' });
   });
-  D.text(ctx, 'Alçak yörünge: küçük hücre, düşük gecikme, binlerce uydu gerekir. Yüksek yörünge: geniş kapsama, uzun gecikme.', R1.x + 22, R1.y + R1.h - 14, { size: 11.8, body: 'body', family: 'body', color: 'rgba(212,227,246,0.58)' });
+  ctx.restore();
+  orbits.forEach((o, oi) => {
+    D.text(ctx, o.note, R1.x + R1.w - 22, R1.y + 68 + oi * 26, { size: 10.6, family: 'mono', weight: 600, color: o.c, align: 'right' });
+  });
+  D.line(ctx, R1.x + 20, R1.y + R1.h - 32, R1.x + R1.w - 20, R1.y + R1.h - 32, { color: 'rgba(255,255,255,0.08)', lw: 1 });
+  D.text(ctx, 'Alçak yörünge: küçük hücre, düşük gecikme, binlerce uydu gerekir. Yüksek yörünge: geniş kapsama, uzun gecikme.', R1.x + 22, R1.y + R1.h - 14, { size: 11.4, family: 'body', color: 'rgba(212,227,246,0.58)' });
 
   // Sağ alt bilgi kartları
   const cards = [
@@ -442,14 +453,13 @@ function scene5(E) {
     ['NTN / Direct-to-Cell', '3GPP Rel-17/18 · standart telefon → uydu', 'LEO uydusu baz istasyonu taşır (~340–550 km); kapsanmayan bölge, deniz ve afet için tamamlayıcı.', AM],
   ];
   cards.forEach(([k, v, s, c], i) => {
-    const x = 744 + i * 272, y = 534, w = 260, h = 226;
+    const x = 744 + i * 272, y = 532, w = 260, h = 228;
     D.panel(ctx, x, y, w, h, { fill: 'rgba(8,13,24,0.7)', stroke: withAlpha(c, 0.24), r: 18 });
     D.roundRect(ctx, x + 16, y + 18, 4, 38, 2); ctx.fillStyle = c; ctx.fill();
     D.text(ctx, k, x + 30, y + 30, { size: 10.4, family: 'mono', weight: 600, color: c, maxWidth: w - 44, ls: 0.4 });
     D.text(ctx, v, x + 30, y + 48, { size: 10.4, family: 'mono', color: 'rgba(224,236,252,0.74)', maxWidth: w - 44 });
     D.paragraph(ctx, s, x + 18, y + 84, w - 36, { size: 12.4, weight: 500, color: 'rgba(212,227,246,0.66)', lh: 1.5, maxLines: 6 });
   });
-  D.text(ctx, 'IoT’de her uygulama menzil, hız, gecikme ve pil ömrü arasında farklı bir denge noktası seçer.', 744, 526, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.56)' });
 }
 
 // ---------- Sahne 6: Spektrum ----------
