@@ -14,6 +14,7 @@ import { glossarySorted } from './data/glossary.js';
 import { timeline } from './data/timeline.js';
 import { labList, labById } from './data/labs.js';
 import { createEnv, renderFrame, estimateDuration } from './engine/stage.js';
+import { preloadHistoryImages, onImageLoad } from './engine/draw.js';
 import { drawCover } from './engine/cover.js';
 import { buildCaptions } from './engine/captions.js';
 import { hydrateIcons, icon } from './ui/icons.js';
@@ -1290,9 +1291,12 @@ async function init() {
     ]).then(() => { state.dirty = true; state.forceRender = true; }).catch(() => {});
   }
 
+  const imagesReady = preloadHistoryImages().then(() => { state.dirty = true; state.forceRender = true; }).catch(() => {});
+  onImageLoad(() => { state.dirty = true; state.forceRender = true; });
+
   // Test / QA kancası
   window.__app = {
-    state, prefs, chapters, manifest, durations,
+    state, prefs, chapters, manifest, durations, imagesReady,
     loadScene, play, pause, seek, togglePlay, nextScene, prevScene, goToChapter,
     openDrawer, closeDrawer, openLab, closeLab, showCover, startJourney, toggleCc, toggleMute, cycleSpeed,
     renderEncyclopedia, renderSidebar, finishChapter, getLabCtl: () => labCtl,

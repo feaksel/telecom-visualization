@@ -148,6 +148,17 @@ function scene2(E) {
     ctx.restore();
   }
   drawConstellation(ctx, cx, cy, half, cur.M, cur.M <= 64 ? a : (cur.M <= 1024 ? a : b), t, 8);
+  // Canlı atlayan aktif sembol vektörü (genlik A ve faz φ'nin gerçek zamanlı dansı!)
+  {
+    const kGrid = Math.sqrt(cur.M), stepG = (2 * half) / kGrid;
+    const hop = Math.floor(t * 1.45);
+    const si = Math.floor(rand(hop * 3.17 + cur.M) * kGrid);
+    const sj = Math.floor(rand(hop * 7.91 + cur.M * 2) * kGrid);
+    const sx = cx - half + (si + 0.5) * stepG, sy = cy - half + (sj + 0.5) * stepG;
+    D.arrow(ctx, cx, cy, sx, sy, { color: withAlpha(AM, 0.78), lw: 2.2, head: 8 });
+    D.circle(ctx, sx, sy, 9 + 3 * Math.sin(t * 6), { stroke: withAlpha(AM, 0.75), lw: 1.8 });
+    D.glowDot(ctx, sx, sy, 4.5, AM, 16, 1);
+  }
   // Gray etiketleri 16-QAM'de
   if (cur.M === 16) {
     const k = 4, step = (2 * half) / k;

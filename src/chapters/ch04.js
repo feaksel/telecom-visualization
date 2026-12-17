@@ -17,23 +17,23 @@ function scene1(E) {
   const alias = fs < nyq - 0.02;
   const kShift = Math.max(1, Math.round(fm / fs));
   const fA = fm - kShift * fs;
-  const phi = 0.55;
+  const phi = 0.55 + t * 0.42;
   const xfn = (tt) => Math.sin(TAU * fm * tt + phi);
 
   const L = { x: 44, y: 214, w: 980, h: 350 };
   D.panel(ctx, L.x, L.y, L.w, L.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'ZAMAN ALANI — ÖRNEKLER VE HAYALET', L.x + 22, L.y + 30, { size: 10.8, family: 'mono', weight: 600, color: a, ls: 1.15 });
   D.tag(ctx, L.x + L.w - 22, L.y + 30, alias ? '⚠ ALIASING: f_s < 2f_m' : '✓ Nyquist koşulu: f_s > 2f_m', { color: alias ? '#ffc1ba' : '#bff7d6', bg: alias ? 'rgba(255,122,107,0.12)' : 'rgba(110,231,168,0.1)', border: withAlpha(alias ? RED : a, 0.35), size: 12, align: 'right', upper: false, ls: 0.2 });
-  const x0 = L.x + 44, x1 = L.x + L.w - 34, w = x1 - x0, yc = L.y + 188, amp = 100;
+  const x0 = L.x + 44, x1 = L.x + L.w - 34, w = x1 - x0, yc = L.y + 188, amp = 96;
   D.line(ctx, x0, yc, x1, yc, { color: 'rgba(255,255,255,0.12)', lw: 1.2 });
   ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
   for (let i = 1; i < 10; i++) { const xx = x0 + (w * i) / 10; ctx.beginPath(); ctx.moveTo(xx, L.y + 54); ctx.lineTo(xx, yc + amp + 20); ctx.stroke(); }
   ctx.restore();
-  // giriş sinyali
-  D.plot(ctx, xfn, { x: x0, y: yc, w, amp, color: b, lw: 2.8, samples: 340, glow: 10 });
-  // alias hayalet
+  // giriş sinyali (amp negatif: +sin yukarı → örnek noktalarıyla birebir çakışır!)
+  D.plot(ctx, xfn, { x: x0, y: yc, w, amp: -amp, color: b, lw: 2.8, samples: 340, glow: 10 });
+  // alias hayalet (örnek noktalarının tamamından tam geçer!)
   if (alias) {
-    D.plot(ctx, (tt) => Math.sin(TAU * fA * tt + phi), { x: x0, y: yc, w, amp, color: RED, lw: 2.6, dash: [9, 7], samples: 320, glow: 10, alpha: 0.95 });
+    D.plot(ctx, (tt) => Math.sin(TAU * fA * tt + phi), { x: x0, y: yc, w, amp: -amp, color: RED, lw: 2.6, dash: [9, 7], samples: 320, glow: 10, alpha: 0.95 });
   }
   // örnekler
   const Ns = Math.floor(fs);
@@ -112,19 +112,19 @@ function scene2(E) {
   E.header('Kuantizasyon: Basamakların Bedeli', 'Genlik sonlu sayıda basamağa yuvarlanır. n bit → 2ⁿ seviye; her ek bit yaklaşık 6 dB daha az gürültü.');
   const bits = Math.round(lerp(2, 8, ease.inOutCubic(prog(u, 0.08, 0.76))));
   const L = 1 << bits, delta = 2 / (L - 1), sqnr = 6.02 * bits + 1.76;
-  const xfn = (tt) => Math.sin(TAU * 1.15 * tt + 0.45) * 0.92;
+  const xfn = (tt) => Math.sin(TAU * 1.15 * tt + 0.45 + t * 0.35) * 0.92;
   const qfn = (v) => clamp(Math.round((v + 1) / delta) * delta - 1, -1, 1);
 
   const P = { x: 44, y: 214, w: 1020, h: 350 };
   D.panel(ctx, P.x, P.y, P.w, P.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'SÜREKLİ SİNYAL → BASAMAKLI SİNYAL', P.x + 22, P.y + 30, { size: 10.8, family: 'mono', weight: 600, color: a, ls: 1.15 });
   D.tag(ctx, P.x + P.w - 22, P.y + 30, `${bits} bit · ${L} seviye · Δ = ${fmt(delta, 3)}`, { color: a, bg: 'rgba(110,231,168,0.1)', border: 'rgba(110,231,168,0.3)', size: 12, align: 'right', upper: false, ls: 0.2 });
-  const x0 = P.x + 48, x1 = P.x + P.w - 34, w = x1 - x0, yc = P.y + 178, amp = 92;
+  const x0 = P.x + 48, x1 = P.x + P.w - 34, w = x1 - x0, yc = P.y + 148, amp = 78;
   // basamak yatay çizgileri (çok değilse)
   if (L <= 32) for (let i = 0; i < L; i++) { const lv = -1 + i * delta; const yy = yc - lv * amp; D.line(ctx, x0, yy, x1, yy, { color: 'rgba(255,255,255,0.045)', lw: 1 }); }
   D.line(ctx, x0, yc, x1, yc, { color: 'rgba(255,255,255,0.12)', lw: 1.2 });
-  D.plot(ctx, xfn, { x: x0, y: yc, w, amp, color: AM, lw: 2.8, samples: 340, glow: 10 });
-  // kuantize basamak (örnekleme çok ince: 56 basamak)
+  D.plot(ctx, xfn, { x: x0, y: yc, w, amp: -amp, color: AM, lw: 2.8, samples: 340, glow: 10 });
+  // kuantize basamak (sürekli x(t) ile aynı faz ve yönde!)
   const Nq = 64, dx = w / Nq;
   ctx.save(); ctx.strokeStyle = a; ctx.lineWidth = 2.8; ctx.lineJoin = 'round'; ctx.shadowColor = a; ctx.shadowBlur = 10;
   ctx.beginPath();
@@ -136,17 +136,17 @@ function scene2(E) {
   }
   ctx.stroke(); ctx.restore();
   // efsane
-  D.line(ctx, P.x + 24, P.y + P.h - 18, P.x + 44, P.y + P.h - 18, { color: AM, lw: 2.8 });
-  D.text(ctx, 'sürekli x(t)', P.x + 52, P.y + P.h - 17, { size: 11.5, family: 'mono', color: 'rgba(214,228,247,0.66)', baseline: 'middle' });
-  D.line(ctx, P.x + 166, P.y + P.h - 18, P.x + 186, P.y + P.h - 18, { color: a, lw: 2.8 });
-  D.text(ctx, 'kuantize q(x) — merdiven', P.x + 194, P.y + P.h - 17, { size: 11.5, family: 'mono', color: 'rgba(214,228,247,0.66)', baseline: 'middle' });
-  // hata şeridi (normalize ±Δ/2)
-  const ex0 = x0 + 200, ex1 = x1, eyc = P.y + P.h - 74, eAmp = 22;
-  D.text(ctx, 'hata / Δ', x0 + 18, eyc + 4, { size: 10.5, family: 'mono', weight: 600, color: VI, baseline: 'middle' });
+  D.line(ctx, P.x + 24, P.y + P.h - 16, P.x + 44, P.y + P.h - 16, { color: AM, lw: 2.8 });
+  D.text(ctx, 'sürekli x(t)', P.x + 52, P.y + P.h - 15, { size: 11.5, family: 'mono', color: 'rgba(214,228,247,0.66)', baseline: 'middle' });
+  D.line(ctx, P.x + 166, P.y + P.h - 16, P.x + 186, P.y + P.h - 16, { color: a, lw: 2.8 });
+  D.text(ctx, 'kuantize q(x) — merdiven', P.x + 194, P.y + P.h - 15, { size: 11.5, family: 'mono', color: 'rgba(214,228,247,0.66)', baseline: 'middle' });
+  // hata şeridi (sürekli dalganın altında temiz ayrı bant)
+  const ex0 = x0 + 100, ex1 = x1, eyc = P.y + P.h - 62, eAmp = 22;
+  D.text(ctx, 'hata / Δ', x0, eyc + 2, { size: 10.5, family: 'mono', weight: 600, color: VI, baseline: 'middle' });
   D.line(ctx, ex0, eyc - eAmp * 0.5, ex1, eyc - eAmp * 0.5, { color: withAlpha(VI, 0.35), lw: 1.2, dash: [4, 5] });
   D.line(ctx, ex0, eyc + eAmp * 0.5, ex1, eyc + eAmp * 0.5, { color: withAlpha(VI, 0.35), lw: 1.2, dash: [4, 5] });
   D.line(ctx, ex0, eyc, ex1, eyc, { color: 'rgba(255,255,255,0.12)', lw: 1 });
-  D.plot(ctx, (uu) => (qfn(xfn(uu)) - xfn(uu)) / delta, { x: ex0, y: eyc, w: ex1 - ex0, amp: eAmp * 1.6, color: VI, lw: 1.9, samples: 420 });
+  D.plot(ctx, (uu) => (qfn(xfn(uu)) - xfn(uu)) / delta, { x: ex0, y: eyc, w: ex1 - ex0, amp: -eAmp * 1.4, color: VI, lw: 1.9, samples: 420 });
   D.text(ctx, 'sınır ±Δ/2', ex1, eyc - eAmp * 0.5 - 7, { size: 10.2, family: 'mono', color: withAlpha(VI, 0.75), align: 'right' });
 
   // Sağ: SQNR

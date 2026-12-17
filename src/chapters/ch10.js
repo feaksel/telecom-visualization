@@ -198,15 +198,23 @@ function scene3(E) {
     D.text(ctx, ['A', 'B', 'C'][ci], x, y - 4, { size: 12.5, family: 'mono', weight: 600, color: strokes[ci], align: 'center' });
     D.text(ctx, 'f' + (ci + 1), x, y + 13, { size: 9.6, family: 'mono', color: 'rgba(212,227,246,0.6)', align: 'center' });
   }
-  // baz istasyonları
-  [[ccx, ccy], [ccx + hx, ccy], [ccx - hx, ccy + hy], [ccx + hx * 0.5, ccy + hy]].forEach(([x, y]) => {
-    D.line(ctx, x, y + 4, x, y - 16, { color: 'rgba(255,255,255,0.6)', lw: 2 });
-    D.circle(ctx, x, y - 18, 3.2, { fill: '#fff' });
-    for (let k = 0; k < 2; k++) { ctx.save(); ctx.globalAlpha = 0.4 - k * 0.15; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 18, 12 + k * 10, -0.7, 0.7); ctx.stroke(); ctx.restore(); }
-  });
-  // UE hareketi + handover
+  // baz istasyonları + UE hareketi + canlı handover bağlantısı (en yakın kuleye otomatik devir!)
+  const towers = [[ccx, ccy], [ccx + hx, ccy], [ccx - hx, ccy + hy], [ccx + hx * 0.5, ccy + hy]];
   const ang = mod(t * 0.1, 1) * TAU;
   const ux = ccx + Math.cos(ang) * 96, uy = ccy + Math.sin(ang) * 56;
+  let nearest = 0, bestD = 1e9;
+  towers.forEach(([tx, ty], i) => { const d = Math.hypot(ux - tx, uy - ty); if (d < bestD) { bestD = d; nearest = i; } });
+  towers.forEach(([x, y], i) => {
+    const serving = i === nearest;
+    D.line(ctx, x, y + 4, x, y - 16, { color: serving ? a : 'rgba(255,255,255,0.6)', lw: serving ? 2.6 : 2 });
+    D.circle(ctx, x, y - 18, serving ? 4.2 : 3.2, { fill: serving ? a : '#fff' });
+    for (let k = 0; k < 2; k++) { ctx.save(); ctx.globalAlpha = (serving ? 0.65 : 0.35) - k * 0.15; ctx.strokeStyle = serving ? a : '#fff'; ctx.lineWidth = serving ? 1.8 : 1.4; ctx.beginPath(); ctx.arc(x, y - 18, 12 + k * 10 + (serving ? mod(t * 14, 10) : 0), -0.7, 0.7); ctx.stroke(); ctx.restore(); }
+  });
+  // Aktif hizmet veren kuleden UE'ye canlı bağlantı ışını
+  const [stx, sty] = towers[nearest];
+  D.line(ctx, stx, sty - 18, ux, uy, { color: withAlpha(a, 0.7), lw: 2.2, dash: [5, 5] });
+  const hp = mod(t * 1.4, 1);
+  D.glowDot(ctx, lerp(stx, ux, hp), lerp(sty - 18, uy, hp), 3.2, a, 10, 0.95);
   D.glowDot(ctx, ux, uy, 6, '#fff', 16, 1);
   D.circle(ctx, ux, uy, 10, { stroke: a, lw: 2.2 });
   D.text(ctx, 'UE', ux + 16, uy + 4, { size: 10.6, family: 'mono', weight: 600, color: '#fff' });
@@ -434,6 +442,13 @@ function scene5(E) {
     for (let k = 0; k < o.sats; k++) {
       const ang = lerp(a0, a1, (k + 0.5) / o.sats) + Math.sin(t * o.sp + k) * 0.04;
       const sx = ex + Math.cos(ang) * o.r, sy = ey + Math.sin(ang) * o.r;
+      // Uydudan Dünya'ya canlı iniş bağı darbesi
+      if (k === Math.floor(o.sats / 2)) {
+        const gx = ex + Math.cos(ang) * er, gy = ey + Math.sin(ang) * er;
+        D.line(ctx, sx, sy, gx, gy, { color: withAlpha(o.c, 0.28), lw: 1.4, dash: [4, 5] });
+        const bp = mod(t * 0.8 + o.sp * 3, 1);
+        D.glowDot(ctx, lerp(sx, gx, bp), lerp(sy, gy, bp), 3.2, o.c, 10, 0.9);
+      }
       D.circle(ctx, sx, sy, 7.5, { fill: D.mix('#081019', o.c, 0.3), stroke: o.c, lw: 1.8 });
       D.line(ctx, sx - 13, sy, sx + 13, sy, { color: withAlpha(o.c, 0.7), lw: 1.8 });
       if (k === Math.floor(o.sats / 2)) D.text(ctx, o.n, sx, sy - 16, { size: 10.2, family: 'mono', weight: 600, color: o.c, align: 'center' });
@@ -442,6 +457,11 @@ function scene5(E) {
   ctx.restore();
   orbits.forEach((o, oi) => {
     D.text(ctx, o.note, R1.x + R1.w - 22, R1.y + 68 + oi * 26, { size: 10.6, family: 'mono', weight: 600, color: o.c, align: 'right' });
+  });
+  // Telstar 1 (1962) tarihsel uydu fotoğrafı (sağ alt açık alanda)
+  D.photoCard(ctx, 'img/history/telstar.webp', R1.x + R1.w - 226, R1.y + 138, 204, 118, {
+    r: 12, accent: CY, stroke: withAlpha(CY, 0.36), alignY: 0.42, t, kenBurns: 0.035,
+    badge: '1962 · TELSTAR 1', caption: 'İlk canlı uydu rölesi', shadow: false,
   });
   D.line(ctx, R1.x + 20, R1.y + R1.h - 32, R1.x + R1.w - 20, R1.y + R1.h - 32, { color: 'rgba(255,255,255,0.08)', lw: 1 });
   D.text(ctx, 'Alçak yörünge: küçük hücre, düşük gecikme, binlerce uydu gerekir. Yüksek yörünge: geniş kapsama, uzun gecikme.', R1.x + 22, R1.y + R1.h - 14, { size: 11.4, family: 'body', color: 'rgba(212,227,246,0.58)' });

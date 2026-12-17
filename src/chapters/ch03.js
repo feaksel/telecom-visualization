@@ -94,6 +94,26 @@ function scene1(E) {
     }
   }
   D.text(ctx, 'UZUN HAT — akım ışık hızına yakın yayılır', (lineX0 + lineX1) / 2, lineY - 18, { size: 12, family: 'mono', color: keyDown ? a : 'rgba(212,228,247,0.5)', align: 'center' });
+  // Orta boşlukta gerçek 1837 Morse telgrafı tarihsel fotoğraf çerçevesi + canlı Mors akım osiloskobu
+  D.photoCard(ctx, 'img/history/morse-telegraph.webp', 524, 330, 312, 162, {
+    r: 14, accent: a, stroke: withAlpha(a, 0.36), alignY: 0.45, t, kenBurns: 0.04,
+    badge: '1837 · ARŞİV', caption: 'Samuel Morse telgraf alıcısı (müze örneği)',
+  });
+  // Yanında canlı hat akımı darbe grafiği (anahtar basıldıkça kare darbeler akar)
+  D.panel(ctx, 858, 330, 344, 162, { fill: 'rgba(6,11,22,0.82)', stroke: withAlpha(keyDown ? a : '#ffffff', keyDown ? 0.36 : 0.1), r: 14 });
+  D.text(ctx, 'CANLI HAT AKIMI I(t)', 874, 354, { size: 10, family: 'mono', weight: 600, color: a, ls: 0.9 });
+  D.tag(ctx, 1188, 352, keyDown ? '● AKIM VAR (1)' : '○ KAPALI (0)', { color: keyDown ? '#07101a' : 'rgba(212,228,247,0.55)', bg: keyDown ? a : 'rgba(255,255,255,0.06)', size: 9.6, align: 'right', weight: 700, padX: 7, padY: 3.5 });
+  D.line(ctx, 874, 456, 1186, 456, { color: 'rgba(255,255,255,0.12)', lw: 1 });
+  ctx.save(); ctx.strokeStyle = a; ctx.lineWidth = 2.4; ctx.shadowColor = a; ctx.shadowBlur = 10; ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const f = i / 120;
+    const sampleU = mod(tU - (1 - f) * 14, MT.total);
+    const on = MT.marks.some((m) => sampleU >= m.start && sampleU < m.end);
+    const xx = 874 + f * 312, yy = on ? 388 : 454;
+    if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+  }
+  ctx.stroke(); ctx.restore();
+  D.text(ctx, 'ilk ikili elektrik işareti: nokta (1 birim), çizgi (3 birim)', 874, 480, { size: 9.8, family: 'mono', color: 'rgba(212,228,247,0.58)' });
   // elektromıknatıs / sounder
   const bob = ctx.createLinearGradient(1290, 0, 1410, 0); bob.addColorStop(0, '#4a2c1a'); bob.addColorStop(0.5, a); bob.addColorStop(1, '#4a2c1a');
   D.roundRect(ctx, 1290, 333, coilW, coilH, 10); ctx.fillStyle = '#1a120c'; ctx.fill(); ctx.strokeStyle = a; ctx.lineWidth = 2.2; ctx.stroke();
@@ -169,7 +189,10 @@ function scene2(E) {
   // ağız / ses yayları
   D.circle(ctx, sx + 28, 500, 16, { fill: 'rgba(255,180,84,0.16)', stroke: a, lw: 2 });
   for (let k = 0; k < 3; k++) { const rr = 24 + mod(t * 22 + k * 16, 48); ctx.save(); ctx.globalAlpha = 0.6 * (1 - rr / 80); ctx.strokeStyle = a; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx + 48, 500, rr, -0.6, 0.6); ctx.stroke(); ctx.restore(); }
-  D.text(ctx, 'Karbon mikrofon 1877–78’de bu ilkeyi ticari telefona taşıdı.', sx, 556, { size: 10.8, family: 'body', color: 'rgba(210,226,246,0.55)' });
+  D.photoCard(ctx, 'img/history/bell-telephone.webp', sx + 148, 456, 134, 82, {
+    r: 10, accent: a, stroke: withAlpha(a, 0.34), alignY: 0.38, t, kenBurns: 0.03, badge: '1876', caption: 'Bell telefonu', shadow: false,
+  });
+  D.text(ctx, 'Karbon mikrofon 1877–78’de bu ilkeyi ticari telefona taşıdı.', sx, 558, { size: 10.6, family: 'body', color: 'rgba(210,226,246,0.55)' });
 
   // 2. karbon mikrofon kesiti + akım çıkışı
   const mcx = 520, mcy = 394, mr = 60;

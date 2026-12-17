@@ -79,135 +79,172 @@ function scene1(E) {
   const v = '#a78bfa', g = '#6ee7a8';
 
   const P = [
-    { name: 'DOKUN', sub: 'fotoğraf → bitler', x: 150, y: 472 },
-    { name: 'RADYO', sub: 'Wi-Fi / 5G · baz istasyonu', x: 520, y: 472 },
-    { name: 'FİBER', sub: 'omurga · veri merkezi', x: 990, y: 472 },
-    { name: 'EKRAN', sub: 'bitler → fotoğraf', x: 1440, y: 472 },
+    { name: 'DOKUN', sub: 'fotoğraf → bitler', x: 148, y: 452 },
+    { name: 'RADYO', sub: 'Wi-Fi / 5G · baz istasyonu', x: 520, y: 452 },
+    { name: 'FİBER', sub: 'omurga · veri merkezi', x: 990, y: 452 },
+    { name: 'EKRAN', sub: 'bitler → fotoğraf', x: 1444, y: 452 },
   ];
-  const k1 = ep(u, 0.02, 0.12), k2 = ep(u, 0.16, 0.28), k3 = ep(u, 0.34, 0.5), k4 = ep(u, 0.64, 0.78);
+  const k1 = ep(u, 0.0, 0.08), k2 = ep(u, 0.12, 0.24), k3 = ep(u, 0.30, 0.44), k4 = ep(u, 0.54, 0.68);
 
-  // Yol: telefon → kule (radyo yayı), kule → veri merkezi (fiber), veri merkezi → telefon (bulut/radyo)
-  const p0 = [212, 448], c1 = [320, 292], p1 = [512, 400];
-  const f0 = [586, 470], f1 = [760, 610], f2 = [924, 470];
-  const q0 = [1052, 420], c3 = [1240, 300], q1 = [1376, 448];
+  // Yol: telefon → kule (radyo yayı), kule → veri merkezi (fiber), veri merkezi → telefon (radyo)
+  const p0 = [208, 428], c1 = [322, 278], p1 = [512, 384];
+  const f0 = [586, 452], f1 = [760, 586], f2 = [924, 452];
+  const q0 = [1054, 404], c3 = [1242, 286], q1 = [1380, 428];
 
-  // Radyo yayları (sol)
+  // Arka plan bağlantı rehber çizgileri (ilk saniyeden itibaren tam mimari okunur)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 8]);
+  ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(c1[0], c1[1], p1[0], p1[1]); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.quadraticCurveTo(c3[0], c3[1], q1[0], q1[1]); ctx.stroke();
+  ctx.restore();
+
+  // Radyo yayları (sol: telefondan kuleye) + canlı taşıyıcı dalga şeridi
   ctx.save();
   for (let i = 0; i < 3; i++) {
-    ctx.globalAlpha = 0.2 + 0.16 * k2;
-    ctx.strokeStyle = b; ctx.lineWidth = 2;
+    const pulse = mod(t * 0.7 + i / 3, 1);
+    ctx.globalAlpha = (1 - pulse) * (0.28 + 0.32 * k2);
+    ctx.strokeStyle = b; ctx.lineWidth = 2.2;
     ctx.beginPath();
-    const rr = 22 + i * 26;
-    ctx.arc(330, 368, rr, -0.9 - 0.12 * i, 0.4 + 0.12 * i);
+    ctx.arc(328, 356, 18 + pulse * 78, -0.95, 0.45);
     ctx.stroke();
   }
   ctx.restore();
-  // Fiber demeti (orta): üç parlak eğri
+  // Sol RF taşıyıcı mini dalga (telefon–kule arasında)
+  D.plot(ctx, (uu) => Math.sin(TAU * 7 * uu - t * 6.5) * Math.sin(uu * Math.PI) * (0.55 + 0.45 * Math.sin(TAU * 2 * uu - t * 2)), {
+    x: 236, y: 506, w: 214, amp: -20, color: b, lw: 2, samples: 120, alpha: 0.25 + 0.65 * k2, glow: 8,
+  });
+  D.text(ctx, 'RF taşıyıcı · OFDM / QAM', 343, 542, { size: 10.2, family: 'mono', color: withAlpha(b, 0.35 + 0.5 * k2), align: 'center' });
+
+  // Fiber demeti (orta): üç parlak çok-dalga-boylu eğri + okyanus/omurga etiketi
   const fiberCols = [b, a, v];
   for (let li = 0; li < 3; li++) {
-    ctx.save(); ctx.globalAlpha = 0.55 * k3 + 0.12;
-    ctx.strokeStyle = fiberCols[li]; ctx.lineWidth = li === 1 ? 3 : 2; ctx.lineCap = 'round';
+    ctx.save(); ctx.globalAlpha = 0.22 + 0.62 * k3;
+    ctx.strokeStyle = fiberCols[li]; ctx.lineWidth = li === 1 ? 3.2 : 2; ctx.lineCap = 'round';
     if (li === 1) { ctx.shadowColor = b; ctx.shadowBlur = 16; }
     ctx.beginPath();
     for (let i = 0; i <= 50; i++) {
       const s = i / 50; const q = bez(f0, f1, f2, s);
-      const off = (li - 1) * 9 + Math.sin(s * Math.PI) * (li - 1) * 8;
-      const x = q[0], y = q[1] + off;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      const off = (li - 1) * 9 + Math.sin(s * Math.PI) * (li - 1) * 7;
+      if (i === 0) ctx.moveTo(q[0], q[1] + off); else ctx.lineTo(q[0], q[1] + off);
     }
     ctx.stroke(); ctx.restore();
   }
-  // Sağ yay (hafif)
-  ctx.save(); ctx.strokeStyle = withAlpha(g, 0.32 * k4 + 0.08); ctx.lineWidth = 2; ctx.setLineDash([3, 8]);
-  ctx.beginPath(); const qm = bez(q0, c3, q1, 0.5); ctx.moveTo(q0[0], q0[1]); ctx.quadraticCurveTo(c3[0], c3[1], q1[0], q1[1]); ctx.stroke(); ctx.restore();
+  D.text(ctx, 'DWDM ışık darbeleri · 1550 nm', 760, 560, { size: 10.4, family: 'mono', color: withAlpha(v, 0.35 + 0.55 * k3), align: 'center' });
 
-  // Paketler — güzergâhın her segmenti, anlatımla eşzamanlı açılır
+  // Sağ yay + canlı aşağı yön dalgası
+  ctx.save(); ctx.strokeStyle = withAlpha(g, 0.14 + 0.42 * k4); ctx.lineWidth = 2.2; ctx.setLineDash([4, 7]);
+  ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.quadraticCurveTo(c3[0], c3[1], q1[0], q1[1]); ctx.stroke(); ctx.restore();
+  D.plot(ctx, (uu) => Math.sin(TAU * 6 * uu - t * 5.8) * Math.sin(uu * Math.PI), {
+    x: 1118, y: 506, w: 214, amp: -18, color: g, lw: 2, samples: 120, alpha: 0.2 + 0.65 * k4, glow: 8,
+  });
+  D.text(ctx, 'hücresel / Wi-Fi iniş', 1225, 542, { size: 10.2, family: 'mono', color: withAlpha(g, 0.32 + 0.52 * k4), align: 'center' });
+
+  // Paketler — güzergâhın her segmentinde sürekli canlı akış
   const pktColors = [a, b, v, g];
-  const total = 20;
+  const total = 22;
   const pathAt = (s) => {
     if (s < 0.32) return bez(p0, c1, p1, s / 0.32);
     if (s < 0.68) return bez(f0, f1, f2, (s - 0.32) / 0.36);
     return bez(q0, c3, q1, (s - 0.68) / 0.32);
   };
   for (let i = 0; i < total; i++) {
-    const s = mod(t * 0.105 + i / total, 1);
-    const gate = s < 0.32 ? k2 : s < 0.68 ? k3 : k4;
-    if (gate <= 0.001) continue;
+    const s = mod(t * 0.115 + i / total, 1);
+    const gate = s < 0.32 ? Math.max(0.25, k2) : s < 0.68 ? Math.max(0.2, k3) : Math.max(0.18, k4);
     const [px, py] = pathAt(s);
     const col = pktColors[i % 4];
     const env = Math.min(1, s * 12, (1 - s) * 12);
-    // kuyruk
     for (let k = 1; k <= 3; k++) {
       const s2 = mod(s - k * 0.009, 1); const [tx, ty] = pathAt(s2);
-      D.circle(ctx, tx, ty, 7 - k * 1.4, { fill: col, alpha: gate * env * 0.14 * (1 - k / 4) });
+      D.circle(ctx, tx, ty, 6.8 - k * 1.4, { fill: col, alpha: gate * env * 0.16 * (1 - k / 4) });
     }
     ctx.save(); ctx.globalAlpha = gate * env; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14;
-    ctx.translate(px, py); ctx.rotate(Math.sin(t * 0.8 + i) * 0.25);
-    D.roundRect(ctx, -8, -8, 16, 16, 4); ctx.fill();
+    ctx.translate(px, py); ctx.rotate(Math.sin(t * 0.9 + i) * 0.28);
+    D.roundRect(ctx, -7.5, -7.5, 15, 15, 4); ctx.fill();
     ctx.restore();
   }
 
   // İstasyonlar
-  drawPhone(ctx, P[0].x, P[0].y, a, { scale: 0.92 });
-  // Dokunma halkaları
-  if (u < 0.28) {
-    for (let i = 0; i < 3; i++) {
-      const rip = mod((u * 3.4) + i / 3, 1);
-      D.circle(ctx, P[0].x + 4, P[0].y + 6, 16 + rip * 70, { stroke: withAlpha(a, (1 - rip) * 0.5 * (1 - prog(u, 0.22, 0.28))), lw: 2.2 });
+  drawPhone(ctx, P[0].x, P[0].y, a, { scale: 0.94 });
+  // Gönderici telefon ekranında fotoğraf en baştan görünür!
+  drawPhoto(ctx, P[0].x, P[0].y - 6, 52, 40, { alpha: 0.95, rot: -0.04, glow: 10 });
+  // Sürekli hafif dokunma halkaları (başta güçlü, sonra nabız)
+  for (let i = 0; i < 3; i++) {
+    const rip = mod(t * 0.85 + i / 3, 1);
+    const str = u < 0.32 ? 0.55 : 0.22;
+    D.circle(ctx, P[0].x + 2, P[0].y + 8, 14 + rip * 66, { stroke: withAlpha(a, (1 - rip) * str), lw: 2 });
+  }
+  // Telefondan çıkan fotoğraf (uçuş + bitlere parçalanma)
+  if (u > 0.04 && u < 0.36) {
+    const out = ep(u, 0.04, 0.18);
+    const px = lerp(P[0].x + 12, 330, out), py = lerp(P[0].y - 18, 308, out) - Math.sin(out * Math.PI) * 16;
+    drawPhoto(ctx, px, py, 114, 84, { alpha: 1 - ep(u, 0.22, 0.34), rot: -0.08 + out * 0.14, glow: 22 });
+    D.tag(ctx, px + 8, py - 62, '3 MB ≈ 24 Mbit', { color: '#0a0c12', bg: a, size: 12.5, align: 'center', weight: 700, upper: false, alpha: 1 - ep(u, 0.24, 0.34), family: 'mono' });
+  }
+  // Uçan bit akışı etiketi (fotoğraf dağılıp kaybolduktan sonra sürekli canlı bit şeridi)
+  const bitStr = '1011001011010011';
+  const shift = Math.floor(t * 8) % bitStr.length;
+  const shownBits = (bitStr + bitStr).slice(shift, shift + 10);
+  D.tag(ctx, 328, 286, shownBits, { color: a, bg: 'rgba(8,14,26,0.86)', border: withAlpha(a, 0.32), size: 11, align: 'center', upper: false, ls: 1.6, alpha: ep(u, 0.32, 0.42) });
+
+  drawTower(ctx, P[1].x, P[1].y - 8, b, t, 0.65 + 0.35 * k2);
+  drawDataCenter(ctx, P[2].x, P[2].y, v, t, 0.65 + 0.35 * k3);
+  drawPhone(ctx, P[3].x, P[3].y, g, { scale: 0.94, tilt: 0.04 });
+
+  // Alıcı telefonda fotoğraf tarama çizgisiyle canlanır (u=0.62'den itibaren)
+  const rxProg = ep(u, 0.58, 0.84);
+  if (rxProg > 0.01) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(P[3].x - 32, P[3].y - 30, 64, 52 * rxProg);
+    ctx.clip();
+    drawPhoto(ctx, P[3].x, P[3].y - 6, 56, 42, { alpha: 0.96, rot: 0.04, glow: 16 });
+    ctx.restore();
+    if (rxProg < 0.98) {
+      const scanY = P[3].y - 30 + 52 * rxProg;
+      D.line(ctx, P[3].x - 28, scanY, P[3].x + 28, scanY, { color: g, lw: 2.2 });
+    } else {
+      D.tag(ctx, P[3].x, P[3].y - 94, '✓ ~94 ms · iletildi', { color: '#08120c', bg: g, size: 12, align: 'center', weight: 700, upper: false, alpha: ep(u, 0.8, 0.88) });
     }
-  }
-  // Telefondan çıkan fotoğraf
-  if (u > 0.06 && u < 0.36) {
-    const out = ep(u, 0.06, 0.2);
-    const px = lerp(P[0].x + 8, 330, out), py = lerp(P[0].y - 22, 322, out) - Math.sin(out * Math.PI) * 18;
-    drawPhoto(ctx, px, py, 118, 88, { alpha: 1 - ep(u, 0.22, 0.34), rot: -0.08 + out * 0.16, glow: 22 });
-    D.tag(ctx, px + 8, py - 68, '3 MB ≈ 24 Mbit', { color: '#0a0c12', bg: a, size: 13, align: 'center', weight: 700, upper: false, alpha: 1 - ep(u, 0.24, 0.34), family: 'mono' });
-  }
-  // Küçük uçan pikseller (fotoğraf dağılırken)
-  if (u > 0.2 && u < 0.42) {
-    for (let i = 0; i < 9; i++) {
-      const k = ep(u, 0.2 + i * 0.006, 0.34 + i * 0.006);
-      const ang = -0.9 + i * 0.22;
-      const x = lerp(330, 430 + Math.cos(ang) * 130, k), y = lerp(322, 360 + Math.sin(ang) * 60, k);
-      ctx.save(); ctx.globalAlpha = (1 - ep(u, 0.34, 0.43)) * 0.9; ctx.fillStyle = pktColors[i % 4]; ctx.shadowColor = pktColors[i % 4]; ctx.shadowBlur = 10;
-      D.roundRect(ctx, x - 5, y - 5, 10, 10, 2); ctx.fill(); ctx.restore();
-    }
-  }
-  drawTower(ctx, P[1].x, P[1].y - 8, b, t, 0.6 + 0.4 * k2);
-  drawDataCenter(ctx, P[2].x, P[2].y, v, t, 0.6 + 0.4 * k3);
-  drawPhone(ctx, P[3].x, P[3].y, g, { scale: 0.92, tilt: 0.04 });
-  // Alıcı telefonda fotoğraf belirir
-  if (u > 0.76) {
-    const gk = ep(u, 0.76, 0.88);
-    drawPhoto(ctx, P[3].x, P[3].y - 4, 60 * gk, 46 * gk, { alpha: gk, glow: 18 });
-    D.tag(ctx, P[3].x, P[3].y - 92, '✓ iletildi', { color: '#08120c', bg: g, size: 12.5, align: 'center', weight: 700, upper: false, alpha: gk });
   }
 
-  // Adım çiplerı (yolun üstünde)
+  // Adım çipleri (yolun üstünde — aktif olan parlar)
   const chips = [
-    { l: '01 · DOKUN', x: 150, y: 236, on: ep(u, 0.0, 0.08), c: a },
-    { l: '02 · RADYO', x: 520, y: 236, on: ep(u, 0.12, 0.22), c: b },
-    { l: '03 · FİBER', x: 765, y: 644, on: ep(u, 0.3, 0.42), c: v },
-    { l: '04 · VERİ MERKEZİ', x: 990, y: 236, on: ep(u, 0.46, 0.58), c: v },
-    { l: '05 · EKRAN', x: 1440, y: 236, on: ep(u, 0.62, 0.74), c: g },
+    { l: '01 · DOKUN', x: 148, y: 222, on: k1, c: a },
+    { l: '02 · RADYO', x: 520, y: 222, on: k2, c: b },
+    { l: '03 · FİBER', x: 760, y: 598, on: k3, c: v },
+    { l: '04 · VERİ MERKEZİ', x: 990, y: 222, on: ep(u, 0.42, 0.54), c: v },
+    { l: '05 · EKRAN', x: 1444, y: 222, on: k4, c: g },
   ];
   chips.forEach((ch) => {
-    D.tag(ctx, ch.x, ch.y, ch.l, { color: ch.on > 0.5 ? '#07101a' : withAlpha('#dbe8fb', 0.55), bg: ch.on > 0.5 ? ch.c : 'rgba(255,255,255,0.045)', border: ch.on > 0.5 ? null : 'rgba(255,255,255,0.1)', size: 13.5, align: 'center', upper: true, ls: 0.8, weight: 700, alpha: ch.on * 0.95 + 0.15 });
+    D.tag(ctx, ch.x, ch.y, ch.l, {
+      color: ch.on > 0.5 ? '#07101a' : withAlpha('#dbe8fb', 0.62),
+      bg: ch.on > 0.5 ? ch.c : 'rgba(255,255,255,0.06)',
+      border: ch.on > 0.5 ? null : 'rgba(255,255,255,0.14)',
+      size: 12.8, align: 'center', upper: true, ls: 0.8, weight: 700, alpha: 0.38 + 0.62 * ch.on,
+    });
   });
-  // istasyon adları
-  [[P[0].x, 590, 'TELEFON'], [P[1].x, 590, 'BAZ İSTASYONU'], [P[2].x, 590, 'VERİ MERKEZİ'], [P[3].x, 590, 'ALICI TELEFON']].forEach(([x, y, s]) => {
-    D.text(ctx, s, x, y, { size: 12, family: 'mono', weight: 600, color: 'rgba(210,226,247,0.5)', align: 'center', ls: 1.4 });
+  // İstasyon adları
+  [[P[0].x, 566, 'TELEFON'], [P[1].x, 566, 'BAZ İSTASYONU'], [P[2].x, 566, 'VERİ MERKEZİ'], [P[3].x, 566, 'ALICI TELEFON']].forEach(([x, y, s]) => {
+    D.text(ctx, s, x, y, { size: 11.5, family: 'mono', weight: 600, color: 'rgba(210,226,247,0.58)', align: 'center', ls: 1.4 });
   });
-  // Alt bilgi kartları (gecikme)
-  const foot = ep(u, 0.78, 0.9);
-  const info = [['RADYO', 'birkaç ms'], ['FİBER', '5 µs / km'], ['UÇTAN UCA', '~100 ms'], ['İNSAN ALGISI', '~100–200 ms']];
-  const widths = [208, 208, 208, 240]; let fx = 164;
-  info.forEach(([l, val], i) => {
-    const w = widths[i];
-    D.panel(ctx, fx, 668, w, 64, { fill: 'rgba(9,15,27,0.72)', stroke: withAlpha(i === 2 ? b : '#ffffff', i === 2 ? 0.32 : 0.09), r: 14, alpha: foot });
-    D.text(ctx, l, fx + 16, 692, { size: 10.5, family: 'mono', weight: 600, color: i === 2 ? b : 'rgba(208,224,246,0.5)', ls: 1.3, alpha: foot });
-    D.text(ctx, val, fx + 16, 716, { size: 19, family: 'display', weight: 600, color: '#f5f9fe', alpha: foot });
-    fx += w + 18;
+
+  // Alt canlı telemetri kartları — her durakla eşzamanlı açılır (ekran altı asla boş kalmaz!)
+  const msNow = Math.round(lerp(0, 94, ep(u, 0.08, 0.82)));
+  const info = [
+    ['01 · PAKETLEME', '3 MB → ~2 000 paket', 'TCP / QUIC + TLS 1.3', a, ep(u, 0.02, 0.14)],
+    ['02 · RADYO HAVA ARAYÜZÜ', 'birkaç ms', 'Wi-Fi / 5G · OFDM + QAM', b, ep(u, 0.16, 0.28)],
+    ['03 · FİBER OMURGA', '5 µs / km', 'camda ışık · ~200 000 km/s', v, ep(u, 0.34, 0.46)],
+    ['04 · UÇTAN UCA GECİKME', `${msNow} ms`, 'insan göz kırpması ~150 ms', g, ep(u, 0.54, 0.68)],
+  ];
+  const cardW = 356, gap = 20, sx0 = 60;
+  info.forEach(([l, val, sub, col, al], i) => {
+    const fx = sx0 + i * (cardW + gap);
+    const vis = 0.22 + 0.78 * al;
+    D.panel(ctx, fx, 646, cardW, 98, { fill: al > 0.5 ? D.mix('#08101c', col, 0.08) : 'rgba(9,15,27,0.55)', stroke: withAlpha(col, 0.12 + 0.34 * al), r: 16, alpha: vis });
+    D.roundRect(ctx, fx + 14, 662, 4, 64, 2); ctx.fillStyle = withAlpha(col, vis); ctx.fill();
+    D.text(ctx, l, fx + 28, 674, { size: 10.2, family: 'mono', weight: 600, color: col, ls: 1.0, alpha: vis });
+    D.text(ctx, val, fx + 28, 704, { size: 22, family: 'display', weight: 600, color: '#f5f9fe', alpha: vis });
+    D.text(ctx, sub, fx + 28, 728, { size: 11.2, family: 'mono', color: 'rgba(208,224,246,0.58)', alpha: vis });
   });
 }
 
@@ -320,109 +357,230 @@ function scene2(E) {
 }
 
 // ===========================================================================
-// SAHNE 3 — Yüz Elli Yıllık Zincir (İki Asırlık Zincir)
+// SAHNE 3 — İki Asırlık Zincir (Gerçek Fotoğraflı Sinematik Zaman Tüneli)
 // ===========================================================================
 const MILE = [
-  { y: '1837', t: 'Mors telgrafı', s: 'Elektrikle ilk uzak mesafe', c: '#f6b64e' },
-  { y: '1865', t: 'Maxwell denklemleri', s: 'Işığın elektromanyetik doğası', c: '#ffb454' },
-  { y: '1876', t: 'Telefon', s: 'Ses, değişken akıma dönüşür', c: '#e9a76b' },
-  { y: '1887', t: 'Hertz deneyi', s: 'Radyo dalgaları kanıtlanır', c: '#ff6ac1' },
-  { y: '1901', t: 'Atlantik ötesi radyo', s: 'Marconi: kablosuz kıtalar arası', c: '#ff8a4c' },
-  { y: '1948', t: 'Shannon teorisi', s: 'Bit, entropi, kanal kapasitesi', c: '#a78bfa' },
-  { y: '1969', t: 'ARPANET', s: 'İlk paket anahtarlamalı ağ', c: '#7dd3fc' },
-  { y: '1973', t: 'Ethernet & cep telefonu', s: 'Yerel ağ ve mobilin doğuşu', c: '#7dd3fc' },
-  { y: '1988', t: 'TAT-8 fiber', s: 'Atlantik’te ışıkla iletişim', c: '#5fe3ff' },
-  { y: '1991', t: 'GSM', s: 'Dijital hücresel çağ', c: '#ff8a4c' },
-  { y: '1999', t: 'Wi-Fi & 3G', s: 'Kablosuz yerlere ve ceplere', c: '#62b6ff' },
-  { y: '2009', t: '4G LTE', s: 'Tamamen IP mobil geniş bant', c: '#ff8a4c' },
-  { y: '2019', t: '5G NR', s: 'mmWave, Massive MIMO, dilimler', c: '#62b6ff' },
-  { y: '2024', t: '800G & Wi-Fi 7 & PQC', s: 'Eşevreli ışık, 320 MHz, kuantum sonrası', c: '#8fd3ff' },
-  { y: '2026', t: '1,6T Ethernet & 5G TR', s: 'Tek fiberde onlarca Tbit/s', c: '#c4a1ff' },
+  { y: '1837', t: 'Mors telgrafı', s: 'Elektrikle ilk uzak mesafe', c: '#f6b64e', img: 'img/history/morse-telegraph.webp', ay: 0.45 },
+  { y: '1865', t: 'Maxwell denklemleri', s: 'Işığın elektromanyetik doğası', c: '#ffb454', img: 'img/history/maxwell.webp', ay: 0.2 },
+  { y: '1876', t: 'Telefon', s: 'Ses, değişken akıma dönüşür', c: '#e9a76b', img: 'img/history/bell-telephone.webp', ay: 0.4 },
+  { y: '1887', t: 'Hertz deneyi', s: 'Radyo dalgaları kanıtlanır', c: '#ff6ac1', img: 'img/history/hertz.webp', ay: 0.22 },
+  { y: '1901', t: 'Atlantik ötesi radyo', s: 'Marconi: kablosuz kıtalar arası', c: '#ff8a4c', img: 'img/history/marconi-spark.webp', ay: 0.45 },
+  { y: '1948', t: 'Shannon teorisi', s: 'Bit, entropi, kanal kapasitesi', c: '#a78bfa', img: 'img/history/shannon.webp', ay: 0.2 },
+  { y: '1962', t: 'Telstar uydusu', s: 'İlk canlı uydu rölesi', c: '#62b6ff', img: 'img/history/telstar.webp', ay: 0.42 },
+  { y: '1969', t: 'ARPANET', s: 'İlk paket anahtarlamalı ağ', c: '#7dd3fc', img: 'img/history/arpanet.webp', ay: 0.45 },
+  { y: '1973', t: 'Ethernet & cep telefonu', s: 'Yerel ağ ve mobilin doğuşu', c: '#7dd3fc', img: 'img/history/dynatac.webp', ay: 0.3 },
+  { y: '1988', t: 'TAT-8 fiber', s: 'Atlantik’te ışıkla iletişim', c: '#5fe3ff', img: 'img/history/optical-fiber.webp', ay: 0.45 },
+  { y: '1991', t: 'GSM (2G)', s: 'Dijital hücresel çağ ve SMS', c: '#ff8a4c', viz: 'tdma' },
+  { y: '1999', t: 'Wi-Fi & 3G', s: 'Kablosuz yerel ve mobil ağ', c: '#62b6ff', viz: 'wifi' },
+  { y: '2009', t: '4G LTE', s: 'Tamamen IP OFDMA geniş bant', c: '#ff8a4c', viz: 'ofdma' },
+  { y: '2019', t: '5G NR', s: 'mmWave, Massive MIMO, dilimler', c: '#62b6ff', viz: 'mimo' },
+  { y: '2026', t: '1,6T & Wi-Fi 7 & 6G', s: 'Tek fiberde onlarca Tbit/s', c: '#c4a1ff', viz: 'dwdm' },
 ];
+
+function drawMileViz(ctx, kind, x, y, w, h, col, t) {
+  ctx.save();
+  D.roundRect(ctx, x, y, w, h, 10);
+  ctx.fillStyle = 'rgba(5,10,20,0.85)'; ctx.fill();
+  ctx.save(); D.roundRect(ctx, x, y, w, h, 10); ctx.clip();
+  const cx = x + w / 2, cy = y + h / 2;
+  if (kind === 'tdma') {
+    for (let i = 0; i < 8; i++) {
+      const on = i === Math.floor(mod(t * 4, 8));
+      D.roundRect(ctx, x + 12 + i * ((w - 24) / 8), cy - 16, (w - 24) / 8 - 4, 32, 4);
+      ctx.fillStyle = on ? col : withAlpha(col, 0.2); ctx.fill();
+    }
+  } else if (kind === 'wifi') {
+    for (let i = 0; i < 4; i++) {
+      const r = 14 + mod(t * 24 + i * 16, 64);
+      ctx.strokeStyle = withAlpha(col, (1 - r / 78) * 0.85); ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(cx, y + h - 14, r, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
+    }
+    D.glowDot(ctx, cx, y + h - 14, 4.5, col, 12, 1);
+  } else if (kind === 'ofdma') {
+    const cols = ['#5ad7e8', '#f6b64e', '#a78bfa', '#6ee7a8'];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
+      const pulse = 0.45 + 0.55 * Math.sin(t * 3.5 + r + c * 0.7);
+      D.roundRect(ctx, x + 14 + c * ((w - 28) / 8), y + 12 + r * 16, (w - 28) / 8 - 4, 12, 3);
+      ctx.fillStyle = withAlpha(cols[(r + c) % 4], 0.25 + 0.65 * pulse); ctx.fill();
+    }
+  } else if (kind === 'mimo') {
+    for (let k = -2; k <= 2; k++) {
+      const ang = k * 0.22 + 0.08 * Math.sin(t * 2 + k);
+      ctx.save(); ctx.translate(x + 28, cy); ctx.rotate(ang);
+      const gr = ctx.createLinearGradient(0, 0, w - 50, 0);
+      gr.addColorStop(0, withAlpha(col, 0.55)); gr.addColorStop(1, withAlpha(col, 0));
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(w - 50, -14); ctx.lineTo(w - 50, 14); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    D.roundRect(ctx, x + 16, cy - 22, 12, 44, 3); ctx.fillStyle = col; ctx.fill();
+  } else {
+    const cols = ['#ff7a6b', '#f6b64e', '#6ee7a8', '#5ad7e8', '#a78bfa', '#ff6ac1'];
+    for (let i = 0; i < 12; i++) {
+      const bh = 22 + 34 * (0.5 + 0.5 * Math.sin(t * 3 + i * 0.8));
+      D.roundRect(ctx, x + 14 + i * ((w - 28) / 12), y + h - 10 - bh, (w - 28) / 12 - 3, bh, 3);
+      ctx.fillStyle = withAlpha(cols[i % cols.length], 0.82); ctx.fill();
+    }
+  }
+  ctx.restore();
+  D.roundRect(ctx, x, y, w, h, 10); ctx.strokeStyle = withAlpha(col, 0.35); ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
 
 function scene3(E) {
   const { ctx, u, t, accent: a, accent2: b, W } = E;
   E.header('İki Asırlık Zincir', 'Her sıçrama öncekinin üzerine tuğla koydu. Tek soru: bilgiyi en verimli nasıl taşırız?');
-  const N = MILE.length, gapX = 252, startX = 240;
-  const railY = 486;
+  const N = MILE.length, gapX = 278, startX = 260;
+  const railY = 478;
   const viewW = W;
-  const camStart = startX - 170, camEnd = startX + (N - 1) * gapX - (viewW - 190);
-  const pan = ease.inOutSine(prog(u, 0.04, 0.86));
+  const camStart = startX - 200, camEnd = startX + (N - 1) * gapX - (viewW - 220);
+  const pan = ease.inOutSine(prog(u, 0.02, 0.82));
   const cam = lerp(camStart, camEnd, pan);
   const midWorld = cam + viewW * 0.5;
 
-  // Ufuk çizgileri / dekor
-  const g = ctx.createLinearGradient(0, railY - 140, 0, railY + 160);
-  g.addColorStop(0, withAlpha(a, 0)); g.addColorStop(0.5, withAlpha(a, 0.07)); g.addColorStop(1, withAlpha(b, 0));
-  ctx.fillStyle = g; ctx.fillRect(80, railY - 140, W - 160, 300);
+  // Ufuk parıltısı
+  const g = ctx.createLinearGradient(0, railY - 170, 0, railY + 170);
+  g.addColorStop(0, withAlpha(a, 0)); g.addColorStop(0.5, withAlpha(a, 0.075)); g.addColorStop(1, withAlpha(b, 0));
+  ctx.fillStyle = g; ctx.fillRect(60, railY - 170, W - 120, 340);
 
-  // Ray
-  const rx0 = cam - 60, rx1 = cam + viewW + 60;
-  const rg = ctx.createLinearGradient(100, 0, W - 100, 0);
-  rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.08, withAlpha(a, 0.5)); rg.addColorStop(0.5, withAlpha(b, 0.65)); rg.addColorStop(0.92, withAlpha(a, 0.5)); rg.addColorStop(1, 'rgba(255,255,255,0)');
-  D.line(ctx, 80, railY, W - 80, railY, { color: rg, lw: 2 });
-  // ray üzerinde akan ışık
-  for (let i = 0; i < 4; i++) {
-    const s = mod(t * 0.055 + i / 4, 1);
-    const wx = cam + s * viewW; const sx = wx - cam;
-    if (sx > 90 && sx < W - 90) D.glowDot(ctx, sx, railY, 2.6, i % 2 ? a : b, 14, 0.65 * Math.min(1, s * 10, (1 - s) * 10));
+  // Zaman rayı + akan fotonlar
+  const rg = ctx.createLinearGradient(80, 0, W - 80, 0);
+  rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.08, withAlpha(a, 0.55)); rg.addColorStop(0.5, withAlpha(b, 0.7)); rg.addColorStop(0.92, withAlpha(a, 0.55)); rg.addColorStop(1, 'rgba(255,255,255,0)');
+  D.line(ctx, 64, railY, W - 64, railY, { color: rg, lw: 2.2 });
+  for (let i = 0; i < 6; i++) {
+    const s = mod(t * 0.065 + i / 6, 1);
+    const sx = lerp(80, W - 80, s);
+    D.glowDot(ctx, sx, railY, 2.8, i % 2 ? a : b, 14, 0.72 * Math.min(1, s * 10, (1 - s) * 10));
   }
 
+  // Kayan fotoğraflı tarihçe kartları
+  const fin = ep(u, 0.82, 0.90);
+  const bgDim = 1 - fin * 0.65;
+  ctx.save(); ctx.globalAlpha = bgDim;
   MILE.forEach((m, i) => {
     const wx = startX + i * gapX;
     const sx = wx - cam;
-    if (sx < -220 || sx > W + 220) return;
-    const near = 1 - clamp(Math.abs(wx - midWorld) / 330, 0, 1);
-    const passed = wx < midWorld + 30;
-    const act = clamp(near * 1.35, 0, 1) * (passed ? 1 : 0.55);
+    if (sx < -260 || sx > W + 260) return;
+    const near = 1 - clamp(Math.abs(wx - midWorld) / 360, 0, 1);
+    const passed = wx < midWorld + 40;
+    const act = clamp(near * 1.4, 0, 1) * (passed ? 1 : 0.6);
     const above = i % 2 === 0;
-    // bağlantı çizgisi
-    D.line(ctx, sx, railY, sx, above ? railY - 54 : railY + 54, { color: withAlpha(m.c, passed ? 0.5 : 0.2), lw: 1.6 });
-    // düğüm
-    D.circle(ctx, sx, railY, 13 + act * 3, { fill: 'rgba(7,12,22,0.96)', stroke: withAlpha(m.c, passed ? 0.85 : 0.3), lw: 2.2 });
-    if (passed) D.glowDot(ctx, sx, railY, 4.2 + act * 1.6, m.c, 18, 0.6 + 0.4 * act);
-    else D.circle(ctx, sx, railY, 4.2, { fill: 'rgba(255,255,255,0.3)' });
-    // yıl
-    D.text(ctx, m.y, sx, above ? railY - 30 : railY + 42, { size: 13.5, family: 'mono', weight: 600, color: passed ? m.c : 'rgba(208,224,246,0.45)', align: 'center', ls: 0.6 });
-    // kart
-    const cw = 220, chh = 112;
-    const cx = sx - cw / 2, cy = above ? railY - 184 : railY + 66;
+    // Bağlantı direği
+    D.line(ctx, sx, railY, sx, above ? railY - 46 : railY + 46, { color: withAlpha(m.c, passed ? 0.58 : 0.24), lw: 1.8 });
+    // Düğüm
+    D.circle(ctx, sx, railY, 12 + act * 3.5, { fill: 'rgba(7,12,22,0.96)', stroke: withAlpha(m.c, passed ? 0.9 : 0.35), lw: 2.2 });
+    if (passed) D.glowDot(ctx, sx, railY, 4 + act * 1.8, m.c, 18, 0.65 + 0.35 * act);
+    else D.circle(ctx, sx, railY, 4, { fill: 'rgba(255,255,255,0.32)' });
+    // Yıl etiketi
+    D.text(ctx, m.y, sx, above ? railY - 24 : railY + 34, { size: 13, family: 'mono', weight: 700, color: passed ? m.c : 'rgba(208,224,246,0.48)', align: 'center', ls: 0.6 });
+    // Fotoğraflı / görselli zengin kart
+    const cw = 248, chh = 198;
+    const cx = sx - cw / 2, cy = above ? railY - 246 : railY + 48;
     D.panel(ctx, cx, cy, cw, chh, {
-      fill: passed ? D.mix('#0a1220', m.c, 0.07 + 0.08 * act) : 'rgba(8,13,24,0.68)',
-      stroke: passed ? withAlpha(m.c, 0.22 + 0.4 * act) : 'rgba(255,255,255,0.07)', r: 16, alpha: passed ? 1 : 0.62, shadow: act > 0.5,
+      fill: passed ? D.mix('#08101d', m.c, 0.08 + 0.09 * act) : 'rgba(8,13,24,0.72)',
+      stroke: passed ? withAlpha(m.c, 0.28 + 0.48 * act) : 'rgba(255,255,255,0.09)', r: 16, alpha: passed ? 1 : 0.68, shadow: act > 0.4,
     });
-    D.roundRect(ctx, cx + 16, cy + 16, 4, 18, 2); ctx.fillStyle = passed ? m.c : 'rgba(255,255,255,0.25)'; ctx.fill();
-    D.text(ctx, m.t, cx + 28, cy + 31, { size: 15.5, family: 'display', weight: 600, color: passed ? '#f6f9fd' : 'rgba(236,244,253,0.78)', maxWidth: cw - 40, ls: -0.2 });
-    D.paragraph(ctx, m.s, cx + 16, cy + 62, cw - 32, { size: 12.8, weight: 500, color: passed ? 'rgba(214,229,247,0.72)' : 'rgba(204,220,242,0.5)', lh: 1.5, maxLines: 2 });
-    D.text(ctx, `${String(i + 1).padStart(2, '0')} / ${N}`, cx + cw - 14, cy + chh - 12, { size: 9.5, family: 'mono', color: withAlpha(m.c, passed ? 0.55 : 0.22), align: 'right', ls: 0.6 });
+    // Üst görsel bölmesi (gerçek tarihsel fotoğraf veya canlı mini animasyon)
+    if (m.img) {
+      D.photoCard(ctx, m.img, cx + 10, cy + 10, cw - 20, 102, {
+        r: 10, accent: m.c, stroke: withAlpha(m.c, 0.35), alignY: m.ay ?? 0.35, t: t + i * 1.1,
+        kenBurns: 0.045, badge: m.y, shadow: false, alpha: passed ? 0.98 : 0.7,
+      });
+    } else {
+      drawMileViz(ctx, m.viz, cx + 10, cy + 10, cw - 20, 102, m.c, t + i);
+      D.tag(ctx, cx + 18, cy + 24, m.y, { color: '#07101a', bg: m.c, size: 9.5, weight: 700, padX: 6, padY: 3, r: 5 });
+    }
+    D.roundRect(ctx, cx + 12, cy + 122, 3.5, 16, 2); ctx.fillStyle = passed ? m.c : 'rgba(255,255,255,0.28)'; ctx.fill();
+    D.text(ctx, m.t, cx + 22, cy + 135, { size: 14.8, family: 'display', weight: 600, color: passed ? '#f6f9fd' : 'rgba(236,244,253,0.78)', maxWidth: cw - 34, ls: -0.2 });
+    D.paragraph(ctx, m.s, cx + 12, cy + 158, cw - 24, { size: 11.8, weight: 500, color: passed ? 'rgba(214,229,247,0.76)' : 'rgba(204,220,242,0.52)', lh: 1.42, maxLines: 2 });
+    D.text(ctx, `${String(i + 1).padStart(2, '0')}/${N}`, cx + cw - 12, cy + chh - 10, { size: 9.2, family: 'mono', color: withAlpha(m.c, passed ? 0.6 : 0.25), align: 'right' });
   });
+  ctx.restore();
 
-  // Kenar yumuşatma: kayan zaman çizelgesi kadrajdan yumuşakça çıkar
-  const cy0 = 268, chh2 = 424;
-  const fadeL = ctx.createLinearGradient(0, 0, 110, 0); fadeL.addColorStop(0, 'rgba(5,7,13,0.96)'); fadeL.addColorStop(1, 'rgba(5,7,13,0)');
-  ctx.fillStyle = fadeL; ctx.fillRect(0, cy0, 110, chh2);
-  const fadeR = ctx.createLinearGradient(W - 110, 0, W, 0); fadeR.addColorStop(0, 'rgba(5,7,13,0)'); fadeR.addColorStop(1, 'rgba(5,7,13,0.96)');
-  ctx.fillStyle = fadeR; ctx.fillRect(W - 110, cy0, 110, chh2);
+  // Kenar yumuşatma
+  const fadeL = ctx.createLinearGradient(0, 0, 96, 0); fadeL.addColorStop(0, 'rgba(5,7,13,0.95)'); fadeL.addColorStop(1, 'rgba(5,7,13,0)');
+  ctx.fillStyle = fadeL; ctx.fillRect(0, 210, 96, 520);
+  const fadeR = ctx.createLinearGradient(W - 96, 0, W, 0); fadeR.addColorStop(0, 'rgba(5,7,13,0)'); fadeR.addColorStop(1, 'rgba(5,7,13,0.95)');
+  ctx.fillStyle = fadeR; ctx.fillRect(W - 96, 210, 96, 520);
 
-  // Köşe bilgi: yıl aralığı + ölçek
-  D.text(ctx, '1837', 86, 204, { size: 12, family: 'mono', weight: 600, color: 'rgba(214,229,247,0.5)' });
-  D.text(ctx, '2026', W - 86, 204, { size: 12, family: 'mono', weight: 600, color: 'rgba(214,229,247,0.5)', align: 'right' });
-  D.line(ctx, 134, 199, W - 134, 199, { color: 'rgba(255,255,255,0.08)', lw: 1 });
-  // Geçen düğümlerin ilerleme çubuğu
-  D.roundRect(ctx, 86, 752, W - 172, 4, 2); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
-  ctx.save(); ctx.shadowColor = b; ctx.shadowBlur = 10; const pw = (W - 172) * pan; D.roundRect(ctx, 86, 752, Math.max(4, pw), 4, 2);
+  // Üst yıl ölçeği + alt ilerleme çubuğu
+  D.text(ctx, '1837 · MORS TELGRAFI', 86, 198, { size: 11.2, family: 'mono', weight: 600, color: 'rgba(246,182,78,0.68)' });
+  D.text(ctx, '2026 · 64 Tbit/s FİBER & 5G/6G', W - 86, 198, { size: 11.2, family: 'mono', weight: 600, color: 'rgba(143,211,255,0.72)', align: 'right' });
+  D.line(ctx, 274, 194, W - 318, 194, { color: 'rgba(255,255,255,0.09)', lw: 1 });
+  D.roundRect(ctx, 86, 756, W - 172, 4, 2); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
+  ctx.save(); ctx.shadowColor = b; ctx.shadowBlur = 10; const pw = (W - 172) * pan; D.roundRect(ctx, 86, 756, Math.max(4, pw), 4, 2);
   const pg = ctx.createLinearGradient(86, 0, 86 + pw, 0); pg.addColorStop(0, '#f6b64e'); pg.addColorStop(0.5, '#ff8a4c'); pg.addColorStop(1, '#8fd3ff'); ctx.fillStyle = pg; ctx.fill(); ctx.restore();
 
-  // Final soru kartı
-  const fin = ep(u, 0.88, 0.94);
+  // Canlı görsel sentez finali (boş/kararmış ekran yok: 200 yıllık hız patlaması + Bölüm 01 canlı dalga önizlemesi!)
   if (fin > 0.001) {
     ctx.save(); ctx.globalAlpha = fin;
-    ctx.fillStyle = `rgba(4,7,13,${0.72 * fin})`; ctx.fillRect(0, 150, W, 620);
-    D.panel(ctx, 300, 292, 1000, 340, { fill: 'rgba(8,13,24,0.94)', stroke: withAlpha(b, 0.35), r: 26, shadow: true });
-    D.text(ctx, 'BİR SONRAKİ ADIM', 800, 344, { size: 12.5, family: 'mono', weight: 600, color: b, align: 'center', ls: 2.2 });
-    D.paragraph(ctx, 'Bilgiyi bozmadan, en hızlı ve en verimli biçimde nasıl taşırız?', 380, 412, 840, { size: 36, weight: 600, family: 'display', color: '#f7f9fd', align: 'center', lh: 1.18, maxLines: 2 });
-    D.text(ctx, 'Cevap: elektrik ve manyetizma, Fourier ve Shannon, antenler ve fiberler, kodlar ve protokoller.', 800, 532, { size: 17.5, family: 'body', weight: 500, color: 'rgba(214,228,246,0.72)', align: 'center' });
-    D.tag(ctx, 800, 582, 'YOLCULUK BAŞLIYOR  →  01 · SİNYALİN GRAMERİ', { color: '#07101a', bg: a, size: 13.5, align: 'center', weight: 700, upper: true, ls: 1.0 });
+    const fx = 110, fy = 224, fw = 1380, fh = 504;
+    D.panel(ctx, fx, fy, fw, fh, { fill: 'rgba(7,12,24,0.92)', stroke: withAlpha(b, 0.36), r: 24, shadow: true });
+
+    // Sol: 200 yıllık logaritmik hız sıçraması (10 bit/s → 64 Tbit/s)
+    const gx = fx + 34, gy = fy + 32, gw = 610, gh = 440;
+    D.panel(ctx, gx, gy, gw, gh, { fill: 'rgba(4,8,16,0.75)', stroke: 'rgba(255,255,255,0.08)', r: 18 });
+    D.text(ctx, 'İKİ ASIRDA 10¹² KAT HIZ SIÇRAMASI (LOG ÖLÇEK)', gx + 20, gy + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.9 });
+    const pts = [
+      { yr: 1837, log: 1, lbl: '1837 · Telgraf', v: '~10 bit/s', c: '#f6b64e' },
+      { yr: 1962, log: 6, lbl: '1962 · Telstar', v: '~1 Mbit/s', c: '#62b6ff' },
+      { yr: 1988, log: 8.45, lbl: '1988 · TAT-8', v: '280 Mbit/s', c: '#5fe3ff' },
+      { yr: 2009, log: 9, lbl: '2009 · 4G LTE', v: '1 Gbit/s', c: '#ff8a4c' },
+      { yr: 2026, log: 13.8, lbl: '2026 · DWDM', v: '64 Tbit/s', c: '#c4a1ff' },
+    ];
+    const px0 = gx + 54, px1 = gx + gw - 36, py0 = gy + 66, py1 = gy + gh - 56;
+    const xOf = (yr) => px0 + ((yr - 1837) / (2026 - 1837)) * (px1 - px0);
+    const yOf = (lg) => py1 - ((lg - 0.5) / 14) * (py1 - py0);
+    // Izgara
+    [1, 6, 9, 12, 14].forEach((lg, idx) => {
+      const yy = yOf(lg);
+      D.line(ctx, px0, yy, px1, yy, { color: 'rgba(255,255,255,0.06)', lw: 1 });
+      D.text(ctx, ['10 b/s', '1 Mb/s', '1 Gb/s', '1 Tb/s', '100 Tb/s'][idx], px0 - 8, yy, { size: 9.2, family: 'mono', color: 'rgba(206,222,244,0.48)', align: 'right', baseline: 'middle' });
+    });
+    const grow = ep(u, 0.84, 0.96);
+    ctx.save(); ctx.strokeStyle = b; ctx.lineWidth = 3.2; ctx.shadowColor = b; ctx.shadowBlur = 14;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const pt = pts[i], prev = i > 0 ? pts[i - 1] : pt;
+      const segProg = clamp(grow * (pts.length - 1) - (i - 1), 0, 1);
+      if (i === 0) ctx.moveTo(xOf(pt.yr), yOf(pt.log));
+      else if (segProg > 0) ctx.lineTo(lerp(xOf(prev.yr), xOf(pt.yr), segProg), lerp(yOf(prev.log), yOf(pt.log), segProg));
+    }
+    ctx.stroke(); ctx.restore();
+    pts.forEach((pt, i) => {
+      const show = ep(u, 0.84 + i * 0.02, 0.89 + i * 0.02);
+      if (show <= 0.01) return;
+      const xx = xOf(pt.yr), yy = yOf(pt.log);
+      D.glowDot(ctx, xx, yy, 5.5, pt.c, 14, show);
+      const align = i === pts.length - 1 ? 'right' : i === 0 ? 'left' : i === 2 ? 'right' : 'center';
+      const dx = i === pts.length - 1 ? -12 : i === 0 ? 10 : i === 2 ? -12 : 0;
+      const dy = i === 0 ? -34 : i === 2 ? -30 : i % 2 === 0 ? -26 : 22;
+      D.text(ctx, pt.v, xx + dx, yy + dy, { size: 11, family: 'mono', weight: 700, color: pt.c, align, alpha: show });
+      D.text(ctx, pt.lbl, xx + dx, yy + dy + 14, { size: 9.5, family: 'mono', color: 'rgba(214,228,246,0.68)', align, alpha: show });
+    });
+    D.text(ctx, 'Aynı fizik yasaları, 12 mertebe daha yüksek kapasite.', gx + 20, gy + gh - 16, { size: 11.4, family: 'body', color: 'rgba(214,228,246,0.62)' });
+
+    // Sağ: Ana soru + Bölüm 01 canlı fazör/dalga köprüsü
+    const rx = fx + 670, ry = fy + 36, rw = 676;
+    D.text(ctx, 'YOLCULUĞUN TEK SORUSU', rx, ry + 22, { size: 11.5, family: 'mono', weight: 600, color: b, ls: 1.8 });
+    D.paragraph(ctx, 'Bilgiyi bozmadan, en hızlı ve en verimli biçimde nasıl taşırız?', rx, ry + 66, rw, { size: 32, weight: 600, family: 'display', color: '#f7f9fd', lh: 1.22, maxLines: 2 });
+    D.paragraph(ctx, 'Cevap: elektrik ve manyetizma, Fourier ve Shannon, antenler ve fiberler, hata düzeltme kodları ve internet protokolleri.', rx, ry + 164, rw, { size: 15.5, weight: 500, color: 'rgba(214,228,246,0.74)', lh: 1.5, maxLines: 2 });
+
+    // Canlı Bölüm 01 önizleme penceresi (dönen fazör + sinüzoid)
+    const bx = rx, by = ry + 236, bw = rw, bh = 152;
+    D.panel(ctx, bx, by, bw, bh, { fill: 'rgba(4,9,18,0.8)', stroke: withAlpha(a, 0.3), r: 16 });
+    D.text(ctx, 'SIRADAKİ BÖLÜM ÖNİZLEMESİ · 01 SİNYALİN GRAMERİ', bx + 18, by + 24, { size: 10.2, family: 'mono', weight: 600, color: a, ls: 1.1 });
+    const pcx = bx + 92, pcy = by + 90, pR = 42, th = t * 2.2;
+    D.circle(ctx, pcx, pcy, pR, { stroke: 'rgba(255,255,255,0.22)', lw: 1.5 });
+    const tipX = pcx + pR * Math.cos(th), tipY = pcy - pR * Math.sin(th);
+    D.line(ctx, pcx, pcy, tipX, tipY, { color: a, lw: 3 });
+    D.glowDot(ctx, tipX, tipY, 4.5, '#fff', 12, 1);
+    const wx0 = bx + 174, ww = bw - 196;
+    D.line(ctx, wx0, pcy, wx0 + ww, pcy, { color: 'rgba(255,255,255,0.12)', lw: 1 });
+    D.plot(ctx, (uu) => Math.sin(th - (1 - uu) * TAU * 2.4), { x: wx0, y: pcy, w: ww, amp: -pR, color: b, lw: 2.8, samples: 180, glow: 12 });
+    D.line(ctx, tipX, tipY, wx0 + ww, pcy - pR * Math.sin(th), { color: withAlpha(a, 0.25), lw: 1.2, dash: [4, 5] });
+    D.glowDot(ctx, wx0 + ww, pcy - pR * Math.sin(th), 4.5, b, 12, 1);
+
+    D.tag(ctx, rx, fy + fh - 40, 'YOLCULUK BAŞLIYOR  →  01 · SİNYALİN GRAMERİ', { color: '#07101a', bg: a, size: 12.8, weight: 700, upper: true, ls: 0.9 });
     ctx.restore();
   }
 }

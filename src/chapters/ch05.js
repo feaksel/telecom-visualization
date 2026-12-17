@@ -78,20 +78,29 @@ function scene1(E) {
   D.text(ctx, 'az olası → çok sürpriz', rx1, R.y + 64, { size: 11.5, family: 'mono', color: 'rgba(212,227,246,0.56)', align: 'right' });
   D.text(ctx, 'Entropi = bu eğrinin p dağılımı üzerinden ortalaması.', R.x + 22, R.y + R.h - 10, { size: 12.2, family: 'body', color: 'rgba(208,224,246,0.56)' });
 
-  // Alt: eşit olasılıklı M sembol → log₂M bit
+  // Alt: eşit olasılıklı M sembol → log₂M bit + Claude Shannon (1948) tarihsel portre kartı
   const cards = [
     ['M = 2 eşit olasılık', '1 bit', '0 · 1', a],
     ['M = 4 eşit olasılık', '2 bit', '00 · 01 · 10 · 11', CY],
     ['M = 8 eşit olasılık', '3 bit', '000 · 001 · … · 111', b],
   ];
   cards.forEach(([k, v, bits, c], i) => {
-    const x = 44 + i * 508, y = 576, w = 492, h = 164;
+    const x = 44 + i * 354, y = 576, w = 340, h = 164;
     D.panel(ctx, x, y, w, h, { fill: 'rgba(8,13,24,0.7)', stroke: withAlpha(c, 0.24), r: 18 });
-    D.text(ctx, k, x + 22, y + 30, { size: 10.8, family: 'mono', weight: 600, color: c, ls: 1.05 });
-    D.text(ctx, v, x + 22, y + 78, { size: 40, family: 'display', weight: 600, color: '#f4f8fd', ls: -1 });
-    D.text(ctx, bits, x + 22, y + 116, { size: 15, family: 'mono', weight: 600, color: 'rgba(226,238,252,0.74)' });
-    D.text(ctx, `H_max = log₂ M = ${i + 1} bit`, x + w - 22, y + 142, { size: 11.8, family: 'mono', weight: 600, color: c, align: 'right' });
+    D.text(ctx, k, x + 18, y + 28, { size: 10.4, family: 'mono', weight: 600, color: c, ls: 0.9 });
+    D.text(ctx, v, x + 18, y + 74, { size: 36, family: 'display', weight: 600, color: '#f4f8fd', ls: -1 });
+    D.text(ctx, bits, x + 18, y + 110, { size: 13.5, family: 'mono', weight: 600, color: 'rgba(226,238,252,0.74)' });
+    D.text(ctx, `H_max = log₂ M = ${i + 1} bit`, x + w - 18, y + 142, { size: 11, family: 'mono', weight: 600, color: c, align: 'right' });
   });
+  // Claude Shannon (1948) arşivi
+  const S = { x: 1106, y: 576, w: 450, h: 164 };
+  D.panel(ctx, S.x, S.y, S.w, S.h, { fill: D.mix('#08101c', a, 0.08), stroke: withAlpha(a, 0.34), r: 18 });
+  D.photoCard(ctx, 'img/history/shannon.webp', S.x + 12, S.y + 12, 122, 140, {
+    r: 12, accent: a, stroke: withAlpha(a, 0.4), alignY: 0.18, t, kenBurns: 0.035, badge: '1948', shadow: false,
+  });
+  D.text(ctx, 'CLAUDE E. SHANNON', S.x + 148, S.y + 32, { size: 10.8, family: 'mono', weight: 700, color: a, ls: 1.0 });
+  D.text(ctx, 'Enformasyonun Kurucusu', S.x + 148, S.y + 60, { size: 18.5, family: 'display', weight: 600, color: '#f5f9fe' });
+  D.paragraph(ctx, '“A Mathematical Theory of Communication” (1948) makalesiyle bit, entropi ve kanal kapasitesi sınırlarını tanımladı.', S.x + 148, S.y + 88, S.w - 164, { size: 11.8, color: 'rgba(216,230,248,0.72)', lh: 1.44, maxLines: 3 });
 }
 
 // ---------- Sahne 2: Kaynak Kodlama (Huffman) ----------
@@ -350,8 +359,14 @@ function scene4(E) {
     D.text(ctx, bb, x + 22, P.y + 109, { size: 24, family: 'mono', weight: 700, color: bad ? '#ffd0cb' : '#dff8e9', align: 'center', baseline: 'middle' });
     ctx.restore();
   });
-  // gürültü kıvılcımı
-  if (glitch > 0.05 && glitch < 0.9) D.glowDot(ctx, stageX[2] + 54 + 22, P.y + 74, 5, RED, 16, 1 - Math.abs(glitch - 0.5) * 2);
+  // gürültü kıvılcımı + sürekli canlı sinyal/hata darbeleri
+  const pulse = mod(t * 0.65, 1);
+  D.glowDot(ctx, lerp(stageX[0] + 74, stageX[1] - 16, pulse), P.y + 107, 4, b, 12, 0.9);
+  D.glowDot(ctx, lerp(stageX[1] + 170, stageX[2] - 16, mod(pulse + 0.33, 1)), P.y + 107, 4, a, 12, 0.9);
+  D.glowDot(ctx, lerp(stageX[2] + 170, stageX[3] - 16, mod(pulse + 0.66, 1)), P.y + 107, 4, GR, 12, 0.9);
+  // kanalda titreşen kırmızı gürültü darbesi
+  const zap = 0.45 + 0.55 * Math.sin(t * 5.2);
+  D.glowDot(ctx, stageX[2] + 54 + 22, P.y + 72, 4.5 + zap * 2, RED, 16, 0.4 + 0.6 * zap);
   arrow(stageX[2] + 3 * 54 + 8, stageX[3] - 8);
   // düzeltilmiş 111
   const fixed = ep(u, 0.62, 0.78);

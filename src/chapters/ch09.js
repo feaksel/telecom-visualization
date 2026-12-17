@@ -91,9 +91,16 @@ function scene1(E) {
   cards.forEach(([k, v, s, c], i) => {
     const x = 44 + i * 508, y = 608, w = 492, h = 152;
     D.panel(ctx, x, y, w, h, { fill: 'rgba(8,13,24,0.7)', stroke: withAlpha(c, 0.24), r: 18 });
+    const hasImg = i === 1;
+    if (hasImg) {
+      D.photoCard(ctx, 'img/history/arpanet.webp', x + w - 168, y + 12, 156, 128, {
+        r: 12, accent: c, stroke: withAlpha(c, 0.35), alignY: 0.45, t, kenBurns: 0.035, badge: 'ARPANET 1977', shadow: false,
+      });
+    }
+    const tw = hasImg ? w - 196 : w - 44;
     D.text(ctx, k, x + 22, y + 28, { size: 10.8, family: 'mono', weight: 600, color: c, ls: 0.9 });
-    D.text(ctx, v, x + 22, y + 60, { size: 21, family: 'display', weight: 600, color: '#f4f8fd', ls: -0.2 });
-    D.paragraph(ctx, s, x + 22, y + 88, w - 44, { size: 12.6, weight: 500, color: 'rgba(212,227,246,0.64)', lh: 1.48, maxLines: 2 });
+    D.text(ctx, v, x + 22, y + 58, { size: hasImg ? 18.5 : 21, family: 'display', weight: 600, color: '#f4f8fd', ls: -0.2, maxWidth: tw });
+    D.paragraph(ctx, s, x + 22, y + 86, tw, { size: 12.2, weight: 500, color: 'rgba(212,227,246,0.66)', lh: 1.46, maxLines: 3 });
   });
 }
 

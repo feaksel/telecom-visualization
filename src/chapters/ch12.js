@@ -358,35 +358,53 @@ function scene4(E) {
   E.header('Büyük Sentez: On İlke ve Yolun Devamı', '1837’den bugüne tüm zincir tek bir mühendislik refleksiyle bağlanır: doğayı anlamak, sınırları ölçmek, içinde zarafetle tasarlamak.');
   const GR = '#6ee7a8', CY = '#5ad7e8', AM = '#fbbf24', VI = '#a78bfa', PK = '#ff6ac1';
   const cards = [[a, CY, GR, AM, VI], [PK, a, CY, GR, AM]];
+  const spot = clamp(Math.floor(prog(u, 0.04, 0.88) * 10), 0, 9);
   PRINCIPLES.forEach(([no, title, sub], i) => {
     const col = i % 2, row = Math.floor(i / 2);
     const x = 44 + col * 492, y = 214 + row * 100, w = 476, h = 90;
-    const k = ep(u, 0.02 + i * 0.045, 0.14 + i * 0.045);
+    const k = ep(u, 0.0 + i * 0.032, 0.1 + i * 0.032);
+    const isAct = i === spot;
     const c = cards[col][row];
-    ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, (1 - k) * 10);
-    D.panel(ctx, x, y, w, h, { fill: D.mix('#081019', c, 0.07), stroke: withAlpha(c, 0.26), r: 15 });
-    D.text(ctx, no, x + 18, y + 50, { size: 34, family: 'display', weight: 600, color: c, ls: -1.2, alpha: 0.95 });
+    ctx.save(); ctx.globalAlpha *= (0.3 + 0.7 * k); ctx.translate(0, (1 - k) * 8);
+    D.panel(ctx, x, y, w, h, {
+      fill: D.mix('#081019', c, isAct ? 0.16 : 0.06),
+      stroke: withAlpha(c, isAct ? 0.72 : 0.24), r: 15, shadow: isAct,
+    });
+    if (isAct) { D.roundRect(ctx, x + 8, y + 18, 4, h - 36, 2); ctx.fillStyle = c; ctx.fill(); }
+    D.text(ctx, no, x + 20, y + 50, { size: 34, family: 'display', weight: 600, color: c, ls: -1.2, alpha: isAct ? 1 : 0.85 });
     D.text(ctx, title, x + 76, y + 34, { size: 15.6, family: 'display', weight: 600, color: '#f4f8fd', ls: -0.2, maxWidth: w - 92 });
-    D.text(ctx, sub, x + 76, y + 60, { size: 11.4, family: 'body', color: 'rgba(212,227,246,0.64)', maxWidth: w - 92 });
+    D.text(ctx, sub, x + 76, y + 60, { size: 11.4, family: 'body', color: isAct ? 'rgba(232,242,254,0.86)' : 'rgba(212,227,246,0.64)', maxWidth: w - 92 });
     ctx.restore();
   });
-  // Sağ: kapanış kartı
+  // Sağ: kapanış kartı (ilk andan itibaren görünür — asla boş 1/3 ekran bırakmaz!)
   const R = { x: 1048, y: 214, w: 508, h: 546 };
-  const kin = ep(u, 0.55, 0.72);
+  const kin = ep(u, 0.04, 0.18);
   ctx.save(); ctx.globalAlpha *= kin;
   D.panel(ctx, R.x, R.y, R.w, R.h, { fill: D.mix('#081019', a, 0.1), stroke: withAlpha(a, 0.42), r: 22, shadow: true });
   D.text(ctx, 'YOLCULUĞUN ÖZÜ', R.x + 26, R.y + 36, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 1.1 });
   D.paragraph(ctx, 'Bağlanmak, doğayı anlamanın başka bir adıdır.', R.x + 26, R.y + 84, R.w - 52, { size: 31, family: 'display', weight: 600, color: '#f7fbff', lh: 1.15, maxLines: 3 });
   D.text(ctx, '1837 telgrafından 2026’nın 1,6 Tbit/s Ethernet’ine; bir tıkın arkasındaki iki asırlık zincir.', R.x + 26, R.y + 188, { size: 12.4, family: 'body', color: 'rgba(212,227,246,0.64)', maxWidth: R.w - 52 });
-  // mini montaj: sinyal → darbe → takımyıldız → fiber → paket
+  // canlı animasyonlu montaj: sinyal → darbe → takımyıldız → fiber → paket
   const my = R.y + 264, mx0 = R.x + 26, mw = R.w - 52;
-  D.panel(ctx, mx0, my - 46, mw, 112, { fill: 'rgba(4,8,15,0.66)', stroke: 'rgba(255,255,255,0.075)', r: 13 });
-  D.plot(ctx, (uu) => Math.sin(TAU * 2.2 * uu - t * 0.7), { x: mx0 + 14, y: my + 10, w: 88, amp: 26, color: a, lw: 2.2, samples: 80, glow: 6 });
-  D.plot(ctx, (uu) => Math.sign(Math.sin(TAU * 2.2 * uu - t * 0.7)), { x: mx0 + 112, y: my + 10, w: 76, amp: 22, color: CY, lw: 2, samples: 80 });
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) D.circle(ctx, mx0 + 222 + i * 13, my - 8 + j * 13, 2.4, { fill: GR });
-  for (let i = 0; i < 3; i++) D.line(ctx, mx0 + 302, my - 12 + i * 12, mx0 + 372, my - 12 + i * 12, { color: [VI, AM, PK][i], lw: 2.4, alpha: 0.85 });
-  for (let i = 0; i < 3; i++) { D.roundRect(ctx, mx0 + 390 + i * 22, my - 10 + (i % 2) * 12, 18, 12, 3); ctx.fillStyle = withAlpha(GR, 0.75); ctx.fill(); }
-  D.text(ctx, 'sinyal · darbe · QAM · fiber · paket', mx0 + mw / 2, my + 48, { size: 10.4, family: 'mono', color: 'rgba(206,222,244,0.52)', align: 'center', ls: 0.4 });
+  D.panel(ctx, mx0, my - 46, mw, 112, { fill: 'rgba(4,8,15,0.66)', stroke: 'rgba(255,255,255,0.09)', r: 13 });
+  D.plot(ctx, (uu) => Math.sin(TAU * 2.2 * uu - t * 2.4), { x: mx0 + 14, y: my + 8, w: 86, amp: -24, color: a, lw: 2.3, samples: 80, glow: 8 });
+  D.plot(ctx, (uu) => Math.sign(Math.sin(TAU * 2.2 * uu - t * 2.4)), { x: mx0 + 110, y: my + 8, w: 74, amp: -20, color: CY, lw: 2, samples: 80 });
+  const qHop = Math.floor(t * 2.2) % 16;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const qx = mx0 + 216 + i * 13, qy = my - 10 + j * 13, act = i * 4 + j === qHop;
+    D.circle(ctx, qx, qy, act ? 3.8 : 2.3, { fill: act ? AM : GR, alpha: act ? 1 : 0.72 });
+  }
+  for (let i = 0; i < 3; i++) {
+    const fy = my - 12 + i * 12, fc = [VI, AM, PK][i];
+    D.line(ctx, mx0 + 292, fy, mx0 + 364, fy, { color: withAlpha(fc, 0.55), lw: 2.2 });
+    D.glowDot(ctx, lerp(mx0 + 294, mx0 + 362, mod(t * 0.9 + i * 0.31, 1)), fy, 3, fc, 10, 0.95);
+  }
+  for (let i = 0; i < 3; i++) {
+    const ps = mod(t * 0.65 + i / 3, 1);
+    D.roundRect(ctx, mx0 + 382 + ps * 54, my - 12 + (i % 2) * 16, 16, 11, 3);
+    ctx.fillStyle = withAlpha([GR, CY, AM][i], 0.85 * Math.min(1, ps * 6, (1 - ps) * 6)); ctx.fill();
+  }
+  D.text(ctx, 'sinyal  →  darbe  →  QAM  →  fiber  →  paket', mx0 + mw / 2, my + 48, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.58)', align: 'center', ls: 0.35 });
   // öğrenme yolu
   D.text(ctx, 'ÖĞRENME YOLU', R.x + 26, R.y + 360, { size: 10.4, family: 'mono', weight: 600, color: a, ls: 1.0 });
   const books = ['Oppenheim & Willsky — Signals and Systems', 'Proakis & Salehi — Digital Communications', 'Goldsmith — Wireless Communications', 'Kurose & Ross — Computer Networking', 'Agrawal — Fiber-Optic Communication Systems', 'Shannon (1948) · IEEE 802 · 3GPP · IETF RFC’leri'];

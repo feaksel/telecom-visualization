@@ -153,26 +153,47 @@ function scene2(E) {
   const L = { x: 44, y: 556, w: 880, h: 204 };
   D.panel(ctx, L.x, L.y, L.w, L.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'PAM — SEVİYE SAYISI VE GÖZ ARALIĞI', L.x + 22, L.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 1.05 });
-  // PAM-5
-  const p5x = L.x + 56, p5y = L.y + 118, p5h = 54, p5w = 150;
+  // PAM-5 (seviye çizgileri + canlı akan 5-seviyeli sembol dalgası)
+  const p5x = L.x + 42, p5y = L.y + 118, p5h = 48, p5w = 196;
   [-1, -0.5, 0, 0.5, 1].forEach((lv, i) => {
-    D.line(ctx, p5x, p5y - lv * p5h, p5x + p5w, p5y - lv * p5h, { color: withAlpha(a, 0.3 + (i % 2) * 0.22), lw: 2 });
-    D.circle(ctx, p5x + p5w * (0.15 + i * 0.17), p5y - lv * p5h, 3.4, { fill: a });
+    D.line(ctx, p5x, p5y - lv * p5h, p5x + p5w, p5y - lv * p5h, { color: withAlpha(a, 0.22 + (i % 2) * 0.14), lw: 1.4 });
   });
-  D.text(ctx, 'PAM-5 · 5 seviye', p5x, p5y - p5h - 14, { size: 12.4, family: 'mono', weight: 600, color: a });
-  D.text(ctx, '4 bilgi + 1 trellis', p5x, p5y + p5h + 20, { size: 10.8, family: 'mono', color: 'rgba(212,227,246,0.56)' });
-  // PAM-16
-  const p16x = L.x + 470, p16y = L.y + 118, p16w = 190;
+  {
+    const syms = 10, sw = p5w / syms, shift = Math.floor(t * 4.5);
+    ctx.save(); ctx.strokeStyle = a; ctx.lineWidth = 2.4; ctx.shadowColor = a; ctx.shadowBlur = 8; ctx.beginPath();
+    for (let s = 0; s < syms; s++) {
+      const lv = (Math.floor(D.rand((s + shift) * 2.71 + 1) * 5) - 2) * 0.5;
+      const xx = p5x + s * sw, yy = p5y - lv * p5h;
+      if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      ctx.lineTo(xx + sw, yy);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  D.text(ctx, 'PAM-5 · 5 seviye', p5x, p5y - p5h - 14, { size: 12.2, family: 'mono', weight: 600, color: a });
+  D.text(ctx, '4 bilgi + 1 trellis', p5x, p5y + p5h + 20, { size: 10.6, family: 'mono', color: 'rgba(212,227,246,0.56)' });
+  // PAM-16 (seviye çizgileri + canlı akan 16-seviyeli sembol dalgası)
+  const p16x = L.x + 482, p16y = L.y + 118, p16w = 224;
   for (let i = 0; i < 16; i++) {
     const lv = -1 + i * (2 / 15), yy = p16y - lv * p5h;
-    D.line(ctx, p16x, yy, p16x + p16w, yy, { color: withAlpha('#ff6ac1', 0.16 + (i % 2) * 0.24), lw: 1.8 });
+    D.line(ctx, p16x, yy, p16x + p16w, yy, { color: withAlpha('#ff6ac1', 0.12 + (i % 2) * 0.12), lw: 1.1 });
   }
-  D.text(ctx, 'PAM-16 · 16 seviye', p16x, p16y - p5h - 14, { size: 12.4, family: 'mono', weight: 600, color: '#ff9ad6' });
-  D.text(ctx, 'Seviyeler sıkışır → gürültü payı azalır; DSP ve LDPC şart', p16x, p16y + p5h + 20, { size: 10.8, family: 'mono', color: 'rgba(212,227,246,0.56)' });
+  {
+    const syms = 14, sw = p16w / syms, shift = Math.floor(t * 7);
+    ctx.save(); ctx.strokeStyle = '#ff6ac1'; ctx.lineWidth = 2.2; ctx.shadowColor = '#ff6ac1'; ctx.shadowBlur = 8; ctx.beginPath();
+    for (let s = 0; s < syms; s++) {
+      const lv = -1 + Math.floor(D.rand((s + shift) * 4.13 + 7) * 16) * (2 / 15);
+      const xx = p16x + s * sw, yy = p16y - lv * p5h;
+      if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      ctx.lineTo(xx + sw, yy);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  D.text(ctx, 'PAM-16 · 16 seviye', p16x, p16y - p5h - 14, { size: 12.2, family: 'mono', weight: 600, color: '#ff9ad6' });
+  D.text(ctx, 'Seviyeler sıkışır → DSP ve LDPC şart', p16x, p16y + p5h + 20, { size: 10.6, family: 'mono', color: 'rgba(212,227,246,0.56)' });
   // araya ok
-  D.arrow(ctx, L.x + 272, p5y, L.x + 414, p5y, { color: 'rgba(255,255,255,0.36)', lw: 2.4, head: 9 });
-  D.text(ctx, 'daha çok bit/sembol', L.x + 345, p5y - 14, { size: 11.5, family: 'mono', weight: 600, color: 'rgba(222,236,251,0.7)', align: 'center' });
-  D.text(ctx, 'daha yüksek SNR + daha güçlü DSP', L.x + 345, p5y + 24, { size: 11.2, family: 'mono', color: 'rgba(222,236,251,0.56)', align: 'center' });
+  D.arrow(ctx, L.x + 266, p5y, L.x + 454, p5y, { color: 'rgba(255,255,255,0.36)', lw: 2.4, head: 9 });
+  D.text(ctx, 'daha çok bit/sembol', L.x + 360, p5y - 14, { size: 11.2, family: 'mono', weight: 600, color: 'rgba(222,236,251,0.72)', align: 'center' });
+  D.text(ctx, 'yüksek SNR + DSP', L.x + 360, p5y + 24, { size: 11, family: 'mono', color: 'rgba(222,236,251,0.56)', align: 'center' });
 
   // Alt sağ: 1G / 10G hesap + DSP
   const R = { x: 944, y: 556, w: 612, h: 204 };

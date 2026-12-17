@@ -29,7 +29,7 @@ page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
 
 await page.goto(URL, { waitUntil: 'networkidle' });
 await page.waitForFunction(() => !!window.__app, null, { timeout: 20000 });
-await page.evaluate(() => document.fonts.ready);
+await page.evaluate(async () => { await document.fonts.ready; if (window.__app.imagesReady) await window.__app.imagesReady; });
 // Headless Chrome kompozitör animasyonlarını çerçeve üretilene kadar askıya alabildiğinden QA'da geçişleri kapat
 await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
 await page.waitForTimeout(300);

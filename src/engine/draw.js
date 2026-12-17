@@ -620,3 +620,139 @@ export function scanline(ctx, x, y, w, h, t, opts = {}) {
   ctx.fillRect(x, yy, w, height);
   ctx.restore();
 }
+
+// --- Tarihsel fotoğraf önbelleği & sinematik çerçeve ------------------------
+const IMG_CACHE = new Map();
+const IMG_LISTENERS = new Set();
+const HISTORY_IMAGES = [
+  'img/history/morse-telegraph.webp',
+  'img/history/maxwell.webp',
+  'img/history/bell-telephone.webp',
+  'img/history/bell.webp',
+  'img/history/hertz.webp',
+  'img/history/marconi-spark.webp',
+  'img/history/marconi.webp',
+  'img/history/eniac.webp',
+  'img/history/transistor.webp',
+  'img/history/shannon.webp',
+  'img/history/sputnik.webp',
+  'img/history/telstar.webp',
+  'img/history/arpanet.webp',
+  'img/history/optical-fiber.webp',
+  'img/history/dynatac.webp',
+];
+
+function resolveAsset(rel) {
+  const base = (import.meta.env && import.meta.env.BASE_URL) ? import.meta.env.BASE_URL : './';
+  return `${base.replace(/\/$/, '')}/${String(rel).replace(/^\.?\//, '')}`;
+}
+
+export function onImageLoad(fn) {
+  IMG_LISTENERS.add(fn);
+  return () => IMG_LISTENERS.delete(fn);
+}
+
+export function getImage(rel) {
+  if (!rel || typeof Image === 'undefined') return null;
+  let entry = IMG_CACHE.get(rel);
+  if (!entry) {
+    const img = new Image();
+    img.decoding = 'async';
+    entry = { img, loaded: false, error: false };
+    IMG_CACHE.set(rel, entry);
+    img.onload = () => {
+      entry.loaded = true;
+      IMG_LISTENERS.forEach((fn) => { try { fn(rel); } catch { /* */ } });
+    };
+    img.onerror = () => { entry.error = true; };
+    img.src = resolveAsset(rel);
+  }
+  return entry.loaded && entry.img.naturalWidth > 0 ? entry.img : null;
+}
+
+export function preloadHistoryImages() {
+  return Promise.all(HISTORY_IMAGES.map((rel) => new Promise((resolve) => {
+    if (typeof Image === 'undefined') { resolve(); return; }
+    const existing = IMG_CACHE.get(rel);
+    if (existing && (existing.loaded || existing.error)) { resolve(); return; }
+    getImage(rel);
+    const entry = IMG_CACHE.get(rel);
+    if (!entry) { resolve(); return; }
+    const done = () => resolve();
+    entry.img.addEventListener('load', done, { once: true });
+    entry.img.addEventListener('error', done, { once: true });
+  })));
+}
+
+/**
+ * Gerçek tarihsel fotoğrafı sinematik cam çerçeve içinde (cover crop + Ken Burns + etiket) çizer.
+ */
+export function photoCard(ctx, rel, x, y, w, h, opts = {}) {
+  const {
+    r = 14, stroke = 'rgba(255,255,255,0.22)', accent = '#58d6e8', alpha = 1,
+    alignY = 0.35, t = 0, kenBurns = 0.035, badge = null, caption = null,
+    tint = 0.14, shadow = true,
+  } = opts;
+  if (alpha <= 0.001) return;
+  const img = getImage(rel);
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (shadow) {
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 8;
+  }
+  roundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = '#091120';
+  ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  if (img) {
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const scaleBase = Math.max(w / iw, h / ih);
+    const zoom = 1 + kenBurns * (0.5 + 0.5 * Math.sin(t * 0.38));
+    const dw = iw * scaleBase * zoom;
+    const dh = ih * scaleBase * zoom;
+    const dx = x + (w - dw) * 0.5;
+    const dy = y + (h - dh) * clamp(alignY, 0, 1);
+    ctx.drawImage(img, dx, dy, dw, dh);
+    // Hafif sinematik tonlama + alt okunabilirlik gradyanı
+    if (tint > 0) {
+      ctx.fillStyle = withAlpha(accent, tint * 0.32);
+      ctx.fillRect(x, y, w, h);
+    }
+    const vg = ctx.createLinearGradient(0, y, 0, y + h);
+    vg.addColorStop(0, 'rgba(5,9,18,0.18)');
+    vg.addColorStop(0.55, 'rgba(5,9,18,0.06)');
+    vg.addColorStop(1, caption ? 'rgba(5,9,18,0.88)' : 'rgba(5,9,18,0.42)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(x, y, w, h);
+  } else {
+    // Yüklenirken zarif yer tutucu
+    const pg = ctx.createLinearGradient(x, y, x + w, y + h);
+    pg.addColorStop(0, mix('#0a1222', accent, 0.14));
+    pg.addColorStop(1, '#060b16');
+    ctx.fillStyle = pg;
+    ctx.fillRect(x, y, w, h);
+  }
+  if (badge) {
+    tag(ctx, x + 10, y + 16, badge, {
+      color: '#07101a', bg: accent, size: 9.8, weight: 700, padX: 7, padY: 3.5, r: 5, upper: true, ls: 0.5,
+    });
+  }
+  if (caption) {
+    text(ctx, caption, x + 10, y + h - 10, {
+      size: 10.2, family: 'mono', weight: 600, color: 'rgba(236,244,254,0.92)', maxWidth: w - 20,
+    });
+  }
+  ctx.restore();
+
+  roundRect(ctx, x, y, w, h, r);
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
