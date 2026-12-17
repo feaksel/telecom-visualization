@@ -6,7 +6,7 @@ const PRESETS = {
   wifi: { name: 'Wi-Fi 6E · 6 GHz', sub: '15 m · 160 MHz · iki duvar', f: 6.0, b: 160, dLog: 28.26, pt: 20, gt: 3, gr: 3, nf: 6, le: 14 },
   '5g': { name: '5G orta bant · 3,5 GHz', sub: '500 m · 100 MHz · açık alan', f: 3.5, b: 100, dLog: 48.04, pt: 30, gt: 8, gr: 0, nf: 7, le: 0 },
   mmwave: { name: '28 GHz mmWave', sub: '200 m · 400 MHz · dizi kazancı', f: 28.0, b: 400, dLog: 42.88, pt: 24, gt: 18, gr: 6, nf: 8, le: 10 },
-  leo: { name: 'LEO uydu · 12 GHz', sub: '550 km · 250 MHz · terminal', f: 12.0, b: 250, dLog: 87.54, pt: 20, gt: 58, gr: 34, nf: 2, le: 3 },
+  leo: { name: 'LEO uydu · 12 GHz', sub: '550 km · 250 MHz · terminal', f: 12.0, b: 250, dLog: 87.54, pt: 34, gt: 36, gr: 34, nf: 2, le: 3 },
 };
 const dFromLog = (v) => Math.pow(10, -1 + 0.077 * v);
 const fmtDist = (v) => {
@@ -71,10 +71,12 @@ function drawTower(ctx, x, y, color, isSat = false) {
     ctx.beginPath(); ctx.moveTo(-11, 24); ctx.lineTo(0, -22); ctx.lineTo(11, 24); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-7, 10); ctx.lineTo(7, 10); ctx.moveTo(-4, -4); ctx.lineTo(4, -4); ctx.moveTo(-8, 14); ctx.lineTo(6, 0); ctx.moveTo(8, 14); ctx.lineTo(-6, 0); ctx.stroke();
     D.circle(ctx, 0, -24, 4, { fill: color });
-    // Sinyal yayları
+    // Simetrik sinyal yayları
     ctx.globalAlpha = 0.55; ctx.lineWidth = 1.8;
-    [-0.5, 0, 0.5].forEach((a) => { ctx.beginPath(); ctx.arc(-14, -26, 16, Math.PI * 0.75 + a, Math.PI * 1.25 + a); ctx.stroke(); });
-    ctx.beginPath(); ctx.arc(14, -26, 16, -Math.PI * 0.25 + 0.5, Math.PI * 0.25 + 0.5); ctx.stroke();
+    [12, 20].forEach((r) => {
+      ctx.beginPath(); ctx.arc(0, -24, r, Math.PI * 0.72, Math.PI * 1.28); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -24, r, -Math.PI * 0.28, Math.PI * 0.28); ctx.stroke();
+    });
     ctx.restore();
   }
 }
@@ -118,28 +120,28 @@ export function render(root, meta) {
 
   const { ctx, prepare } = setupCanvas(root);
   const state = { preset: 'wifi', f: 6.0, b: 160, dLog: 28.26, pt: 20, gt: 3, gr: 3, nf: 6, le: 14 };
-  const vals = (v) => {
-    const p = v;
-    return {
-      f: () => `${fmtNum(p.f, 1)} GHz`, b: () => `${p.b} MHz`, dLog: () => fmtDist(p.dLog),
-      pt: () => `${fmtNum(p.pt, 1)} dBm`, gt: () => `${fmtNum(p.gt, 1)} dBi`, gr: () => `${fmtNum(p.gr, 1)} dBi`,
-      nf: () => `${fmtNum(p.nf, 1)} dB`, le: () => `${fmtNum(p.le, 1)} dB`,
-    };
+  const syncPresetButtons = () => {
+    const active = activePreset(state);
+    root.querySelectorAll('#seg-preset button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.v === active);
+      btn.setAttribute('aria-pressed', btn.dataset.v === active ? 'true' : 'false');
+    });
   };
-  bindRange(root, 'r-f', state, 'f', (v) => `${fmtNum(v, 1)} GHz`);
-  bindRange(root, 'r-b', state, 'b', (v) => `${v} MHz`);
-  bindRange(root, 'r-d', state, 'dLog', fmtDist);
-  bindRange(root, 'r-pt', state, 'pt', (v) => `${fmtNum(v, 1)} dBm`);
-  bindRange(root, 'r-gt', state, 'gt', (v) => `${fmtNum(v, 1)} dBi`);
-  bindRange(root, 'r-gr', state, 'gr', (v) => `${fmtNum(v, 1)} dBi`);
-  bindRange(root, 'r-nf', state, 'nf', (v) => `${fmtNum(v, 1)} dB`);
-  bindRange(root, 'r-le', state, 'le', (v) => `${fmtNum(v, 1)} dB`);
+  bindRange(root, 'r-f', state, 'f', (v) => `${fmtNum(v, 1)} GHz`, syncPresetButtons);
+  bindRange(root, 'r-b', state, 'b', (v) => `${v} MHz`, syncPresetButtons);
+  bindRange(root, 'r-d', state, 'dLog', fmtDist, syncPresetButtons);
+  bindRange(root, 'r-pt', state, 'pt', (v) => `${fmtNum(v, 1)} dBm`, syncPresetButtons);
+  bindRange(root, 'r-gt', state, 'gt', (v) => `${fmtNum(v, 1)} dBi`, syncPresetButtons);
+  bindRange(root, 'r-gr', state, 'gr', (v) => `${fmtNum(v, 1)} dBi`, syncPresetButtons);
+  bindRange(root, 'r-nf', state, 'nf', (v) => `${fmtNum(v, 1)} dB`, syncPresetButtons);
+  bindRange(root, 'r-le', state, 'le', (v) => `${fmtNum(v, 1)} dB`, syncPresetButtons);
 
   function applyPreset(key) {
     const p = PRESETS[key]; if (!p) return;
     const setVal = (id, val) => { const inp = root.querySelector(`#${id}`); if (!inp) return; inp.value = String(val); inp.dispatchEvent(new Event('input', { bubbles: true })); };
     setVal('r-f', p.f); setVal('r-b', p.b); setVal('r-d', p.dLog);
     setVal('r-pt', p.pt); setVal('r-gt', p.gt); setVal('r-gr', p.gr); setVal('r-nf', p.nf); setVal('r-le', p.le);
+    syncPresetButtons();
   }
   bindSeg(root, 'seg-preset', state, 'preset', () => applyPreset(state.preset));
 
@@ -196,30 +198,31 @@ export function render(root, meta) {
     // ================= ORTA SOL: dBm ŞELALESİ =================
     const M = { x: 24, y: 142, w: 842, h: 228 };
     D.panel(ctx, M.x, M.y, M.w, M.h, { fill: 'rgba(5,10,20,0.64)', stroke: 'rgba(255,255,255,0.085)', r: 17 });
-    D.text(ctx, 'GÜÇ BÜTÇESİ ŞELALESİ (dBm)', M.x + 20, M.y + 25, { size: 11, family: 'mono', weight: 600, color: accent, ls: 1.3 });
-    const top = M.y + 50, bottom = M.y + M.h - 22, dbMin = -150, dbMax = 90;
+    D.text(ctx, 'GÜÇ BÜTÇESİ ŞELALESİ (dBm)', M.x + 20, M.y + 24, { size: 11, family: 'mono', weight: 600, color: accent, ls: 1.3 });
+    if (c.weak) {
+      D.tag(ctx, M.x + M.w - 16, M.y + 22, '⚠ ZAYIF SİNYAL (SNR < 0 dB)', { color: '#ffd0cb', bg: 'rgba(52,16,18,0.94)', border: 'rgba(255,107,122,0.48)', size: 10.2, align: 'right', ls: 0.25 });
+    }
+    const top = M.y + 62, bottom = M.y + M.h - 32, dbMin = -150, dbMax = 95;
     const yDb = (v) => bottom - ((D.clamp(v, dbMin, dbMax) - dbMin) / (dbMax - dbMin)) * (bottom - top);
     // yatay referans çizgileri
     [60, 0, -60, -120].forEach((v) => {
       const yy = yDb(v);
-      D.line(ctx, M.x + 46, yy, M.x + M.w - 14, yy, { color: 'rgba(255,255,255,0.05)', lw: 1 });
-      D.text(ctx, `${v > 0 ? '+' : ''}${v}`, M.x + 40, yy, { size: 9.5, family: 'mono', color: 'rgba(204,220,242,0.38)', align: 'right', baseline: 'middle' });
+      D.line(ctx, M.x + 48, yy, M.x + M.w - 14, yy, { color: 'rgba(255,255,255,0.05)', lw: 1 });
+      D.text(ctx, `${v > 0 ? '+' : ''}${v}`, M.x + 42, yy, { size: 9.5, family: 'mono', color: 'rgba(204,220,242,0.4)', align: 'right', baseline: 'middle' });
     });
     const stages = [
-      { k: 'P_t', sub: 'verici çıkışı', v: state.pt, d: '' },
-      { k: 'EIRP', sub: '+ G_t anten', v: c.eirp, d: `+${fmtNum(state.gt, 1)} dB` },
-      { k: 'FSPL sonrası', sub: '− serbest uzay', v: c.eirp - c.fspl, d: `−${fmtNum(c.fspl, 1)} dB` },
-      { k: 'Ek kayıp sonrası', sub: '− duvar/yağmur', v: c.eirp - c.fspl - state.le, d: state.le ? `−${fmtNum(state.le, 1)} dB` : '0 dB' },
-      { k: 'P_rx', sub: '+ G_r anten', v: c.prx, d: `+${fmtNum(state.gr, 1)} dB` },
+      { k: 'P_t', v: state.pt, d: 'çıkış' },
+      { k: 'EIRP', v: c.eirp, d: `+${fmtNum(state.gt, 1)} dB` },
+      { k: 'FSPL sonrası', v: c.eirp - c.fspl, d: `−${fmtNum(c.fspl, 1)} dB` },
+      { k: 'Ek kayıp', v: c.eirp - c.fspl - state.le, d: state.le ? `−${fmtNum(state.le, 1)} dB` : '0 dB' },
+      { k: 'P_rx', v: c.prx, d: `+${fmtNum(state.gr, 1)} dB` },
     ];
-    const slotL = M.x + 34, slotW = (M.w - 162) / 5, barW = 70;
+    const slotL = M.x + 46, slotW = (M.w - 178) / 5, barW = 72;
     const centers = [], tops = [];
-    // Önce bağlantı okları
     stages.forEach((s, i) => {
       const cx = slotL + slotW * i + slotW / 2; centers.push(cx);
       const valY = yDb(s.v); tops.push(valY);
       const xL = cx - barW / 2;
-      // Bar
       ctx.save();
       const grad = ctx.createLinearGradient(0, valY, 0, bottom);
       grad.addColorStop(0, i === 4 ? color : i === 2 ? red : (i === 1 ? amber : accent));
@@ -228,12 +231,12 @@ export function render(root, meta) {
       ctx.shadowColor = i === 4 ? color : accent; ctx.shadowBlur = 12;
       D.roundRect(ctx, xL, valY, barW, Math.max(4, bottom - valY), 8); ctx.fillStyle = grad; ctx.fill();
       ctx.restore();
-      D.text(ctx, s.k, cx, M.y + 47, { size: 11.5, family: 'mono', weight: 600, color: 'rgba(236,244,254,0.9)', align: 'center' });
-      // Değer etiketi (bar üstünde)
-      D.text(ctx, fmtDbm(s.v), cx, valY - 11, { size: 14, family: 'mono', weight: 600, color: '#f5f9fe', align: 'center' });
-      D.text(ctx, s.sub, cx, valY - 26, { size: 10.5, family: 'mono', color: 'rgba(204,220,242,0.5)', align: 'center' });
-      // Delta etiketi bar içinde alt kısımda
-      if (s.d) D.text(ctx, s.d, cx, bottom - 8, { size: 11, family: 'mono', weight: 600, color: i === 2 ? '#ffe1e4' : 'rgba(236,246,255,0.85)', align: 'center' });
+      // Aşama adı altta (yüksek barlarla asla çakışmaz!)
+      D.text(ctx, s.k, cx, bottom + 17, { size: 10.6, family: 'mono', weight: 600, color: 'rgba(232,242,254,0.86)', align: 'center' });
+      // Değer etiketi (bar üstünde, başlık alanına taşmadan)
+      D.text(ctx, fmtDbm(s.v), cx, Math.max(M.y + 46, valY - 9), { size: 12.6, family: 'mono', weight: 600, color: '#f5f9fe', align: 'center' });
+      // Delta etiketi bar içinde alt kısımda (yeterli yükseklik varsa)
+      if (s.d && (bottom - valY) > 18) D.text(ctx, s.d, cx, bottom - 7, { size: 10.2, family: 'mono', weight: 600, color: i === 2 ? '#ffe1e4' : 'rgba(236,246,255,0.88)', align: 'center', maxWidth: barW - 6 });
     });
     // Adım okları (bar tepeleri arasında)
     for (let i = 0; i < 4; i++) {
@@ -241,16 +244,18 @@ export function render(root, meta) {
       const y1 = tops[i], y2 = tops[i + 1];
       D.arrow(ctx, x1, Math.min(y1 + 8, bottom - 4), x2, Math.min(y2 + 8, bottom - 4), { color: 'rgba(230,242,255,0.28)', lw: 1.4, head: 6, dash: [3, 4] });
     }
-    // Gürültü tabanı çizgisi
+    // Gürültü tabanı çizgisi + sağa hizalı etiket (barların üzerine binmez!)
     const ny = yDb(c.noise);
-    D.line(ctx, M.x + 46, ny, M.x + M.w - 14, ny, { color: D.withAlpha(red, 0.7), lw: 1.6, dash: [7, 5] });
-    D.tag(ctx, M.x + 44, ny - 12, `N = ${fmtDbm(c.noise)}`, { color: '#ffb3ba', bg: 'rgba(26,9,12,0.92)', border: D.withAlpha(red, 0.35), size: 10.8, align: 'left', upper: false, ls: 0.2 });
-    // SNR oku (son barın sağında, panel içinde)
-    const snrX = centers[4] + barW / 2 + 14;
+    D.line(ctx, M.x + 48, ny, M.x + M.w - 14, ny, { color: D.withAlpha(red, 0.72), lw: 1.6, dash: [7, 5] });
+    const nTagY = ny + 14 < bottom - 4 ? ny + 14 : ny - 13;
+    D.tag(ctx, M.x + M.w - 16, nTagY, `N = ${fmtDbm(c.noise)}`, { color: '#ffb3ba', bg: 'rgba(26,9,12,0.92)', border: D.withAlpha(red, 0.35), size: 10.2, align: 'right', upper: false, ls: 0.15 });
+    // SNR oku (son barın sağında, panel içinde, dikey ortalanmış etiket)
+    const snrX = centers[4] + barW / 2 + 12;
     const yTop = Math.min(yDb(c.prx), ny), yBot = Math.max(yDb(c.prx), ny);
-    D.arrow(ctx, snrX, yBot, snrX, yTop, { color: c.weak ? red : (c.snrDb > 15 ? green : amber), lw: 2.2, head: 8, double: true });
-    D.panel(ctx, snrX + 8, yBot - 14, 96, 28, { fill: 'rgba(8,13,24,0.94)', stroke: D.withAlpha(c.weak ? red : accent, 0.4), r: 8 });
-    D.text(ctx, `SNR ${fmtNum(c.snrDb, 1)} dB`, snrX + 56, yBot, { size: 10.5, family: 'mono', weight: 600, color: c.weak ? '#ffb3ba' : '#f5f9fe', align: 'center', baseline: 'middle' });
+    D.arrow(ctx, snrX, yBot, snrX, yTop, { color: c.weak ? red : (c.snrDb > 15 ? green : amber), lw: 2.2, head: 7, double: true });
+    const snrMidY = D.clamp((yTop + yBot) / 2, top + 14, Math.min(bottom - 16, nTagY - 22));
+    D.panel(ctx, snrX + 8, snrMidY - 13, 98, 26, { fill: 'rgba(8,13,24,0.94)', stroke: D.withAlpha(c.weak ? red : accent, 0.42), r: 8 });
+    D.text(ctx, `SNR ${fmtNum(c.snrDb, 1)} dB`, snrX + 57, snrMidY + 0.5, { size: 10.2, family: 'mono', weight: 600, color: c.weak ? '#ffb3ba' : '#f5f9fe', align: 'center', baseline: 'middle' });
 
     // ================= ORTA SAĞ: SNR & KAPASİTE =================
     const K = { x: 882, y: 142, w: 374, h: 228 };
@@ -265,10 +270,10 @@ export function render(root, meta) {
     const etaW = D.clamp(c.eta / 12, 0, 1) * (K.w - 40);
     ctx.save(); ctx.shadowColor = accent; ctx.shadowBlur = 10; D.roundRect(ctx, K.x + 20, K.y + 140, Math.max(2, etaW), 7, 4); ctx.fillStyle = accent; ctx.fill(); ctx.restore();
     D.line(ctx, K.x + 20, K.y + 160, K.x + K.w - 20, K.y + 160, { color: 'rgba(255,255,255,0.08)', lw: 1 });
-    D.text(ctx, 'SHANNON KAPASİTESİ (TEK AKIŞ ÜST SINIRI)', K.x + 20, K.y + 180, { size: 9.6, family: 'mono', color: 'rgba(204,220,242,0.5)', ls: 0.9 });
-    if (c.cap >= 1e6) D.text(ctx, fmtCap(c.cap), K.x + 20, K.y + 211, { size: 31, family: 'display', weight: 600, color: c.weak ? amber : '#f7f9fd', ls: -0.7 });
-    else D.text(ctx, fmtCap(c.cap), K.x + 20, K.y + 209, { size: 24, family: 'display', weight: 600, color: c.weak ? amber : '#f7f9fd', ls: -0.7 });
-    D.text(ctx, `B × η = ${state.b} MHz × ${fmtNum(c.eta, 2)}`, K.x + K.w - 20, K.y + 209, { size: 10.8, family: 'mono', color: 'rgba(212,226,246,0.55)', align: 'right' });
+    D.text(ctx, 'SHANNON KAPASİTESİ', K.x + 20, K.y + 178, { size: 9.6, family: 'mono', color: 'rgba(204,220,242,0.5)', ls: 0.9 });
+    D.text(ctx, `B × η = ${state.b} MHz × ${fmtNum(c.eta, 2)}`, K.x + K.w - 20, K.y + 178, { size: 10.4, family: 'mono', color: 'rgba(212,226,246,0.58)', align: 'right' });
+    if (c.cap >= 1e6) D.text(ctx, fmtCap(c.cap), K.x + 20, K.y + 212, { size: 31, family: 'display', weight: 600, color: c.weak ? amber : '#f7f9fd', ls: -0.7 });
+    else D.text(ctx, fmtCap(c.cap), K.x + 20, K.y + 210, { size: 24, family: 'display', weight: 600, color: c.weak ? amber : '#f7f9fd', ls: -0.7 });
 
     // ================= ALT: FORMÜL KARTLARI =================
     const cards = [
@@ -284,10 +289,6 @@ export function render(root, meta) {
       D.text(ctx, cd.num, x + 18, y + 75, { size: 11.8, family: 'mono', color: 'rgba(212,226,246,0.62)' });
       D.text(ctx, cd.res, x + w - 18, y + 104, { size: 18, family: 'mono', weight: 600, color: cd.col, align: 'right' });
     });
-    // Zayıf sinyal uyarısı: SNR < 0 dB, ama Shannon kapasitesi hâlâ pozitif
-    if (c.weak) {
-      D.tag(ctx, 514, 385, '⚠ ZAYIF SİNYAL: SNR < 0 dB (doğrusal < 1) — Shannon kapasitesi pozitif ama çok düşük; kazanç veya mesafeyi değiştirin', { color: '#ffe0d2', bg: 'rgba(50,24,8,0.94)', border: 'rgba(255,157,92,0.5)', size: 10.6, align: 'center', ls: 0.15 });
-    }
   }
 
   let raf = 0; const t0 = performance.now();

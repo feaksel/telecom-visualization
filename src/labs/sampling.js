@@ -126,13 +126,12 @@ export function render(root, meta) {
     } else {
       D.text(ctx, `f_s = ${fmtNum(fs, 1)} Hz ≥ 2f_m = ${fmtNum(twoFm, 2)} Hz`, x1, ly + 1, { size: 11.5, family: 'mono', color: 'rgba(212,226,246,0.67)', align: 'right', baseline: 'middle' });
     }
-    // Alias uyarı kutusu
+    // Alias uyarı kutusu (sol üstte kompakt, dalga merkezini kapatmaz)
     if (alias) {
-      const bx = P.x + 18, by = P.y + 178;
-      D.panel(ctx, bx, by, 238, 84, { fill: 'rgba(24,8,10,0.88)', stroke: 'rgba(255,122,107,0.36)', r: 12 });
-      D.text(ctx, 'ALIASING', bx + 14, by + 22, { size: 11, family: 'mono', weight: 600, color: red, ls: 1.3 });
-      D.text(ctx, `f_alias = |f_m − ${kShift}·f_s| = ${fmtNum(Math.abs(fAlias), 2)} Hz`, bx + 14, by + 45, { size: 12.5, family: 'mono', color: '#ffe4e0' });
-      D.text(ctx, 'Kırmızı kesikli dalga, örneklerden geçen sahte sinyal.', bx + 14, by + 66, { size: 11.5, family: 'body', color: 'rgba(255,214,208,0.72)' });
+      const bx = P.x + 18, by = P.y + 42;
+      D.panel(ctx, bx, by, 266, 62, { fill: 'rgba(24,8,10,0.9)', stroke: 'rgba(255,122,107,0.4)', r: 11 });
+      D.text(ctx, `ALIASING · f_alias = ${fmtNum(Math.abs(fAlias), 2)} Hz`, bx + 12, by + 22, { size: 11, family: 'mono', weight: 600, color: red, ls: 0.4 });
+      D.text(ctx, `|f_m − ${kShift}·f_s| · kesikli kırmızı dalga`, bx + 12, by + 44, { size: 11.2, family: 'body', color: 'rgba(255,214,208,0.76)' });
     }
 
     // ---------- Sağ panel: kuantizasyon transferi + hata ----------
@@ -175,40 +174,45 @@ export function render(root, meta) {
     const pDot = (fx, fy, text, col, align = 'left') => { D.glowDot(ctx, mx(fx), my(fy), 4.2, col, 14, 1); D.text(ctx, text, mx(fx) + (align === 'left' ? 10 : -10), my(fy) - 9, { size: 10.5, family: 'mono', weight: 600, color: col, align }); };
     D.line(ctx, mx(xNow), my(xNow), mx(xNow), my(qNow), { color: 'rgba(251,191,36,0.75)', lw: 1.5, dash: [3, 3] });
     D.circle(ctx, mx(xNow), my(xNow), 4, { fill: amber });
-    pDot(xNow, qNow, 'q(x)', '#eaf3ff', 'right');
-    // Hata şeridi
-    D.text(ctx, 'hata e(t) = q(x) − x', Q.x + 20, Q.y + 288, { size: 11, family: 'mono', weight: 600, color: accent, ls: 1.1 });
-    const ex0 = Q.x + 26, ex1 = Q.x + Q.w - 26, eyc = Q.y + 322, ew = ex1 - ex0, eAmp = 15;
+    pDot(xNow, qNow, 'q(x)', '#eaf3ff', xNow < -0.25 ? 'left' : 'right');
+    // Hata şeridi (sabit tam ölçek ±0,25 üzerinde çizilir → n arttıkça hata gözle görülür biçimde küçülür!)
+    D.text(ctx, 'hata e(t) = q(x) − x', Q.x + 20, Q.y + 286, { size: 11, family: 'mono', weight: 600, color: accent, ls: 1.1 });
+    const ex0 = Q.x + 26, ex1 = Q.x + Q.w - 26, eyc = Q.y + 320, ew = ex1 - ex0, eAmp = 18;
+    const errScale = 0.34; // 2 bit (Δ/2 = 0.333) tam genliği doldurur; 8 bit neredeyse düz çizgi olur!
+    const boundY = eAmp * D.clamp((delta / 2) / errScale, 0.04, 1);
     D.line(ctx, ex0, eyc, ex1, eyc, { color: 'rgba(255,255,255,0.12)', lw: 1 });
-    D.line(ctx, ex0, eyc - eAmp, ex1, eyc - eAmp, { color: 'rgba(255,255,255,0.08)', lw: 1, dash: [3, 4] });
-    D.line(ctx, ex0, eyc + eAmp, ex1, eyc + eAmp, { color: 'rgba(255,255,255,0.08)', lw: 1, dash: [3, 4] });
-    D.plot(ctx, (u) => quant ? (quantize(xfn(u), bits) - xfn(u)) / delta * 2 : 0, { x: ex0, y: eyc, w: ew, amp: -eAmp, color: violet, lw: 2.2, samples: 360, glow: 6 });
-    D.text(ctx, quant ? `hata sınırı ±Δ/2 = ±${fmtNum(delta / 2, 3)}` : 'kuantizasyon kapalı: yalnızca örnekleme hatası', ex1, Q.y + Q.h - 6, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
+    if (quant) {
+      D.line(ctx, ex0, eyc - boundY, ex1, eyc - boundY, { color: 'rgba(167,139,250,0.34)', lw: 1, dash: [3, 4] });
+      D.line(ctx, ex0, eyc + boundY, ex1, eyc + boundY, { color: 'rgba(167,139,250,0.34)', lw: 1, dash: [3, 4] });
+    }
+    D.plot(ctx, (u) => quant ? D.clamp((quantize(xfn(u), bits) - xfn(u)) / errScale, -1, 1) : 0, { x: ex0, y: eyc, w: ew, amp: -eAmp, color: violet, lw: 2.1, samples: 360, glow: 6 });
+    D.text(ctx, quant ? `hata sınırı ±Δ/2 = ±${fmtNum(delta / 2, 3)}` : 'kuantizasyon kapalı: yalnızca örnekleme hatası', ex1, Q.y + Q.h - 6, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.52)', align: 'right' });
 
     // ---------- Alt panel: spektrum kopyaları + formül ----------
     const B = { x: 26, y: 388, w: 1228, h: 116 };
     D.panel(ctx, B.x, B.y, B.w, B.h, { fill: 'rgba(5,10,20,0.62)', stroke: 'rgba(255,255,255,0.09)', r: 17 });
-    D.text(ctx, 'SPEKTRUM KOPYALARI', B.x + 18, B.y + 24, { size: 11, family: 'mono', weight: 600, color: accent, ls: 1.4 });
-    D.text(ctx, 'Örnekleme, spektrumu f_s’nin katları etrafında kopyalar. Kopyalar çakışırsa yüksek frekanslar düşük frekans gibi görünür.', B.x + 18, B.y + 46, { size: 12.8, family: 'body', color: 'rgba(212,226,246,0.62)' });
-    D.text(ctx, `SQNR ≈ 6,02·n + 1,76 dB = ${fmtNum(sqnr, 1)} dB`, B.x + 18, B.y + 84, { size: 20, family: 'mono', weight: 600, color: '#f3f8fd' });
-    D.text(ctx, `${bits} bit → ${L} seviye · ${fmtNum(fs, 1)} Hz × ${bits} bit = ${fmtNum(bitrate, 1)} bit/s`, B.x + 18, B.y + 104, { size: 11.5, family: 'mono', color: 'rgba(212,226,246,0.52)' });
+    D.text(ctx, 'SPEKTRUM KOPYALARI', B.x + 18, B.y + 22, { size: 11, family: 'mono', weight: 600, color: accent, ls: 1.4 });
+    D.paragraph(ctx, 'Örnekleme, spektrumu f_s’nin katları etrafında kopyalar. Kopyalar çakışırsa yüksek frekanslar düşük frekans gibi görünür.', B.x + 18, B.y + 42, 594, { size: 12, color: 'rgba(212,226,246,0.64)', lh: 1.36, maxLines: 2 });
+    D.text(ctx, `SQNR ≈ 6,02·n + 1,76 dB = ${fmtNum(sqnr, 1)} dB`, B.x + 18, B.y + 88, { size: 18.5, family: 'mono', weight: 600, color: '#f3f8fd' });
+    D.text(ctx, `${bits} bit → ${L} seviye · ${fmtNum(fs, 1)} Hz × ${bits} bit = ${fmtNum(bitrate, 1)} bit/s`, B.x + 18, B.y + 106, { size: 11, family: 'mono', color: 'rgba(212,226,246,0.54)' });
 
-    // Kopya diyagramı
-    const sx0 = B.x + 638, sx1 = B.x + B.w - 22, sw = sx1 - sx0, sBase = B.y + B.h - 22, sTop = B.y + 44;
-    const fMax = 12.5;
+    // Kopya diyagramı (dinamik ölçekli, panel içine klipli, ±f_s/2 etiketleri üstte çakışmasız)
+    const sx0 = B.x + 638, sx1 = B.x + B.w - 22, sw = sx1 - sx0, sBase = B.y + B.h - 22, sTop = B.y + 48;
+    const fMax = Math.max(4.5, fs * 2.15);
     const fx = (f) => sx0 + ((f + fMax) / (2 * fMax)) * sw;
     D.line(ctx, sx0, sBase, sx1, sBase, { color: 'rgba(255,255,255,0.22)', lw: 1.2 });
     D.line(ctx, fx(0), sBase, fx(0), sTop, { color: 'rgba(255,255,255,0.10)', lw: 1 });
-    D.line(ctx, fx(fs / 2), sBase, fx(fs / 2), sTop, { color: 'rgba(251,191,36,0.45)', lw: 1.2, dash: [4, 4] });
-    D.line(ctx, fx(-fs / 2), sBase, fx(-fs / 2), sTop, { color: 'rgba(251,191,36,0.45)', lw: 1.2, dash: [4, 4] });
-    // Çakışma bölgeleri: her komşu kopya çifti için [c2 - fm, c1 + fm] aralığını tara
+    D.line(ctx, fx(fs / 2), sBase, fx(fs / 2), sTop, { color: 'rgba(251,191,36,0.48)', lw: 1.2, dash: [4, 4] });
+    D.line(ctx, fx(-fs / 2), sBase, fx(-fs / 2), sTop, { color: 'rgba(251,191,36,0.48)', lw: 1.2, dash: [4, 4] });
+    ctx.save(); ctx.beginPath(); ctx.rect(sx0, sTop, sw, sBase - sTop); ctx.clip();
+    // Çakışma bölgeleri
     if (alias) {
       for (let k = -6; k <= 6; k++) {
         const c1 = k * fs, c2 = (k + 1) * fs;
         const a = c2 - fm, b = c1 + fm;
         if (a < b && a < fMax && b > -fMax) {
           const ax = fx(Math.max(-fMax, a)), bx = fx(Math.min(fMax, b));
-          if (bx > sx0 && ax < sx1) { ctx.fillStyle = 'rgba(255,122,107,0.2)'; ctx.fillRect(Math.max(sx0, ax), sTop, Math.max(0, Math.min(sx1, bx) - Math.max(sx0, ax)), sBase - sTop); }
+          if (bx > sx0 && ax < sx1) { ctx.fillStyle = 'rgba(255,122,107,0.22)'; ctx.fillRect(Math.max(sx0, ax), sTop, Math.max(0, Math.min(sx1, bx) - Math.max(sx0, ax)), sBase - sTop); }
         }
       }
     }
@@ -227,11 +231,13 @@ export function render(root, meta) {
       ctx.strokeStyle = isBase ? accent : (alias ? 'rgba(255,122,107,0.72)' : 'rgba(90,215,232,0.7)'); ctx.lineWidth = isBase ? 2 : 1.5;
       ctx.stroke(); ctx.restore();
     }
-    D.text(ctx, '0', fx(0), sBase + 14, { size: 10.5, family: 'mono', color: 'rgba(208,224,246,0.5)', align: 'center' });
-    D.text(ctx, 'f_s/2', fx(fs / 2), sBase + 14, { size: 10.5, family: 'mono', color: amber, align: 'center' });
-    D.text(ctx, '-f_s/2', fx(-fs / 2), sBase + 14, { size: 10.5, family: 'mono', color: amber, align: 'center' });
-    D.text(ctx, 'f_s', fx(fs), sBase + 14, { size: 10.5, family: 'mono', color: 'rgba(208,224,246,0.5)', align: 'center' });
-    D.text(ctx, alias ? 'kopyalar çakışıyor → alias' : 'kopyalar ayrık → kayıpsız geri kazanım', sx1, B.y + 24, { size: 11.5, family: 'mono', weight: 600, color: alias ? red : accent, align: 'right' });
+    ctx.restore();
+    D.text(ctx, '0', fx(0), sBase + 14, { size: 10.5, family: 'mono', color: 'rgba(208,224,246,0.52)', align: 'center' });
+    D.text(ctx, 'f_s/2', fx(fs / 2), sTop - 5, { size: 9.8, family: 'mono', weight: 600, color: amber, align: 'center' });
+    D.text(ctx, '−f_s/2', fx(-fs / 2), sTop - 5, { size: 9.8, family: 'mono', weight: 600, color: amber, align: 'center' });
+    D.text(ctx, 'f_s', fx(fs), sBase + 14, { size: 10.5, family: 'mono', color: 'rgba(208,224,246,0.52)', align: 'center' });
+    D.text(ctx, '−f_s', fx(-fs), sBase + 14, { size: 10.5, family: 'mono', color: 'rgba(208,224,246,0.52)', align: 'center' });
+    D.text(ctx, alias ? 'kopyalar çakışıyor → alias' : 'kopyalar ayrık → kayıpsız geri kazanım', sx1, B.y + 22, { size: 11.2, family: 'mono', weight: 600, color: alias ? red : accent, align: 'right' });
   }
 
   let raf = 0; const t0 = performance.now();

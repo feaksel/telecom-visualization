@@ -60,10 +60,13 @@ function scene1(E) {
   const fx = (f) => fx0 + ((f + fMax) / (2 * fMax)) * fw;
   D.line(ctx, fx0, fy, fx1, fy, { color: 'rgba(255,255,255,0.22)', lw: 1.4 });
   D.line(ctx, fx(0), R.y + 56, fx(0), fy + 8, { color: 'rgba(255,255,255,0.1)', lw: 1 });
-  // Nyquist sınırları
+  // Nyquist sınırları (±f_s/2 etiketleri üstte — sayısal eksenle çakışmaz)
   D.line(ctx, fx(fs / 2), R.y + 62, fx(fs / 2), fy, { color: withAlpha(AM, 0.55), lw: 1.4, dash: [4, 5] });
   D.line(ctx, fx(-fs / 2), R.y + 62, fx(-fs / 2), fy, { color: withAlpha(AM, 0.55), lw: 1.4, dash: [4, 5] });
-  D.text(ctx, 'f_s/2', fx(fs / 2), fy + 20, { size: 10.5, family: 'mono', weight: 600, color: AM, align: 'center' });
+  D.text(ctx, '+f_s/2', fx(fs / 2), R.y + 56, { size: 10.2, family: 'mono', weight: 600, color: AM, align: 'center' });
+  D.text(ctx, '−f_s/2', fx(-fs / 2), R.y + 56, { size: 10.2, family: 'mono', weight: 600, color: AM, align: 'center' });
+  // spektrum bölgesi kırpılmış (üçgenler panel dışına taşmaz!)
+  ctx.save(); ctx.beginPath(); ctx.rect(fx0, R.y + 60, fw, fy - R.y - 58); ctx.clip();
   // çakışma bölgeleri
   if (alias) {
     for (let k = -5; k <= 5; k++) {
@@ -78,14 +81,14 @@ function scene1(E) {
   for (let k = -6; k <= 6; k++) {
     const c = k * fs, a1 = c - fm, b1 = c + fm;
     if (b1 < -fMax || a1 > fMax) continue;
-    const pa = fx(Math.max(-fMax, a1)), pb = fx(Math.min(fMax, b1)), pc = fx(c);
+    const pa = fx(a1), pb = fx(b1), pc = fx(c);
     const topY = R.y + 92 + (k === 0 ? 0 : 8);
-    if (pb < fx0 || pa > fx1) continue;
     ctx.save();
     ctx.beginPath(); ctx.moveTo(pa, fy); ctx.lineTo(pc, topY); ctx.lineTo(pb, fy); ctx.closePath();
     ctx.fillStyle = k === 0 ? 'rgba(110,231,168,0.26)' : (alias ? 'rgba(255,122,107,0.22)' : 'rgba(90,215,232,0.2)'); ctx.fill();
     ctx.strokeStyle = k === 0 ? a : (alias ? withAlpha(RED, 0.8) : withAlpha(b, 0.8)); ctx.lineWidth = k === 0 ? 2.2 : 1.7; ctx.stroke(); ctx.restore();
   }
+  ctx.restore();
   [-10, -5, 0, 5, 10].forEach((f) => D.text(ctx, `${f}`, fx(f), fy + 20, { size: 10, family: 'mono', color: 'rgba(206,222,244,0.46)', align: 'center' }));
   D.text(ctx, 'frekans (Hz)', fx1, fy + 40, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.46)', align: 'right' });
   D.text(ctx, alias ? 'Kopyalar üst üste biniyor: ayırmak imkânsız.' : 'Kopyalar ayrık: alçak geçiren filtre orijinali seçer.', R.x + R.w / 2, R.y + R.h - 22, { size: 12.5, family: 'body', weight: 600, color: alias ? '#ffb5ad' : 'rgba(190,245,215,0.86)', align: 'center' });
@@ -140,14 +143,14 @@ function scene2(E) {
   D.text(ctx, 'sürekli x(t)', P.x + 52, P.y + P.h - 15, { size: 11.5, family: 'mono', color: 'rgba(214,228,247,0.66)', baseline: 'middle' });
   D.line(ctx, P.x + 166, P.y + P.h - 16, P.x + 186, P.y + P.h - 16, { color: a, lw: 2.8 });
   D.text(ctx, 'kuantize q(x) — merdiven', P.x + 194, P.y + P.h - 15, { size: 11.5, family: 'mono', color: 'rgba(214,228,247,0.66)', baseline: 'middle' });
-  // hata şeridi (sürekli dalganın altında temiz ayrı bant)
-  const ex0 = x0 + 100, ex1 = x1, eyc = P.y + P.h - 62, eAmp = 22;
-  D.text(ctx, 'hata / Δ', x0, eyc + 2, { size: 10.5, family: 'mono', weight: 600, color: VI, baseline: 'middle' });
-  D.line(ctx, ex0, eyc - eAmp * 0.5, ex1, eyc - eAmp * 0.5, { color: withAlpha(VI, 0.35), lw: 1.2, dash: [4, 5] });
-  D.line(ctx, ex0, eyc + eAmp * 0.5, ex1, eyc + eAmp * 0.5, { color: withAlpha(VI, 0.35), lw: 1.2, dash: [4, 5] });
+  // hata şeridi (sürekli dalgayla yatayda birebir hizalı, ±Δ/2 sınırları içinde!)
+  const ex0 = x0, ex1 = x1, eyc = P.y + P.h - 56, eAmp = 24;
+  D.text(ctx, 'hata / Δ', ex0, eyc - eAmp * 0.5 - 7, { size: 10.2, family: 'mono', weight: 600, color: VI });
+  D.line(ctx, ex0, eyc - eAmp * 0.5, ex1, eyc - eAmp * 0.5, { color: withAlpha(VI, 0.38), lw: 1.2, dash: [4, 5] });
+  D.line(ctx, ex0, eyc + eAmp * 0.5, ex1, eyc + eAmp * 0.5, { color: withAlpha(VI, 0.38), lw: 1.2, dash: [4, 5] });
   D.line(ctx, ex0, eyc, ex1, eyc, { color: 'rgba(255,255,255,0.12)', lw: 1 });
-  D.plot(ctx, (uu) => (qfn(xfn(uu)) - xfn(uu)) / delta, { x: ex0, y: eyc, w: ex1 - ex0, amp: -eAmp * 1.4, color: VI, lw: 1.9, samples: 420 });
-  D.text(ctx, 'sınır ±Δ/2', ex1, eyc - eAmp * 0.5 - 7, { size: 10.2, family: 'mono', color: withAlpha(VI, 0.75), align: 'right' });
+  D.plot(ctx, (uu) => clamp((qfn(xfn(uu)) - xfn(uu)) / delta, -0.5, 0.5), { x: ex0, y: eyc, w: ex1 - ex0, amp: -eAmp, color: VI, lw: 1.9, samples: 420 });
+  D.text(ctx, 'sınır ±Δ/2', ex1, eyc - eAmp * 0.5 - 7, { size: 10.2, family: 'mono', color: withAlpha(VI, 0.78), align: 'right' });
 
   // Sağ: SQNR
   const R = { x: 1084, y: 214, w: 468, h: 350 };
@@ -165,7 +168,7 @@ function scene2(E) {
   [[8, 49.9, '8 bit'], [16, 98.1, '16 bit'], [24, 146.3, '24 bit']].forEach(([bb, db, lab]) => {
     const xx = mx + (db / 150) * mw;
     D.line(ctx, xx, my - 5, xx, my + mh + 5, { color: 'rgba(255,255,255,0.42)', lw: 1.3, dash: [3, 3] });
-    D.text(ctx, `${lab} · ${fmt(db, 0)} dB`, xx, my + mh + 22, { size: 10.2, family: 'mono', weight: 600, color: 'rgba(216,232,250,0.66)', align: 'center' });
+    D.text(ctx, `${lab} · ${fmt(db, 0)} dB`, bb === 24 ? mx + mw : xx, my + mh + 22, { size: 10.2, family: 'mono', weight: 600, color: 'rgba(216,232,250,0.66)', align: bb === 24 ? 'right' : 'center' });
   });
   D.circle(ctx, mx + fillW, my + mh / 2, 7.5, { fill: '#fff', stroke: a, lw: 2.6 });
   // seviye ızgarası
@@ -182,7 +185,7 @@ function scene2(E) {
 
   // Alt: 3 bilgi kartı
   const cards = [
-    ['HER EK BİT', '+6,02 dB', 'Dinamik aralık iki katına (×2) çıkar; 8 bit ≈ 50 dB, 16 bit ≈ 98 dB konuşma/ müzik için rahat.', a],
+    ['HER EK BİT', '+6,02 dB', 'Dinamik aralık iki katına (×2) çıkar; 8 bit ≈ 50 dB, 16 bit ≈ 98 dB konuşma/müzik için rahat.', a],
     ['BASAMAK BOYUTU', 'Δ = 2 / (2ⁿ − 1)', 'Hata en fazla ±Δ/2 olur. Kuantizasyon gürültüsü hemen hemen beyaz ve sinyalden bağımsızdır.', VI],
     ['GERİ DÖNÜŞÜ YOK', 'Kuantizasyon = kayıplı', 'Basamağa yuvarlanan bilgi geri gelmez. Çözüm: daha çok bit veya daha akıllı kuantizasyon (companding).', AM],
   ];
@@ -240,21 +243,22 @@ function scene3(E) {
     let bx = 862;
     for (let bit = 0; bit < 8; bit++) {
       const on = bin[bit] === '1';
-      D.text(ctx, bin[bit], bx + 8.5, yy + 17, { size: 12.5, family: 'mono', weight: 700, color: on ? '#07101a' : a, align: 'center' });
       D.roundRect(ctx, bx, yy, 17, 24, 4); ctx.fillStyle = on ? a : 'rgba(110,231,168,0.1)'; ctx.fill(); ctx.strokeStyle = withAlpha(a, on ? 0 : 0.4); ctx.lineWidth = 1.2; ctx.stroke();
+      D.text(ctx, bin[bit], bx + 8.5, yy + 13, { size: 12.5, family: 'mono', weight: 700, color: on ? '#07101a' : a, align: 'center', baseline: 'middle' });
       bx += 21.5;
     }
     D.text(ctx, `= ${q}`, 1052, yy + 16, { size: 10.6, family: 'mono', color: 'rgba(212,226,246,0.6)' });
   }
-  // 4 seri bit akışı
+  // 4 seri bit akışı (akıcı kaydırma)
   const bits = Array.from({ length: 40 }, (_, i) => (i * 7 + Math.floor(i / 3) * 3 + (i % 5 === 0 ? 1 : 0)) % 3 !== 0 ? '1' : '0');
   const streamX = 1180, streamY = P.y + 128, cell = 30;
+  const scrollShift = mod(t * 4, 1) * cell;
   ctx.save(); ctx.beginPath(); ctx.rect(streamX, streamY - 8, 320, 70); ctx.clip();
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 14; i++) {
     const idx = (i + Math.floor(t * 4)) % bits.length, bit = bits[idx];
-    const xx = streamX + i * cell, on = bit === '1';
+    const xx = streamX + i * cell - scrollShift, on = bit === '1';
     D.roundRect(ctx, xx + 2, streamY, cell - 4, 40, 6); ctx.fillStyle = on ? withAlpha(CY, 0.28) : 'rgba(255,255,255,0.035)'; ctx.fill(); ctx.strokeStyle = withAlpha(CY, on ? 0.65 : 0.16); ctx.lineWidth = 1.4; ctx.stroke();
-    D.text(ctx, bit, xx + cell / 2, streamY + 22, { size: 17, family: 'mono', weight: 700, color: on ? '#e9fbff' : 'rgba(206,228,248,0.45)', align: 'center', baseline: 'middle' });
+    D.text(ctx, bit, xx + cell / 2, streamY + 21, { size: 17, family: 'mono', weight: 700, color: on ? '#e9fbff' : 'rgba(206,228,248,0.45)', align: 'center', baseline: 'middle' });
   }
   ctx.restore();
   D.text(ctx, 'seri iletim — 8 bit = 1 örnek (bayt)', streamX + 160, P.y + 200, { size: 11, family: 'mono', color: 'rgba(206,228,248,0.6)', align: 'center' });
@@ -268,6 +272,8 @@ function scene3(E) {
   D.roundRect(ctx, gx, gyb - gs, gs, gs, 8); ctx.fillStyle = 'rgba(255,255,255,0.025)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.3; ctx.stroke();
   D.line(ctx, gx - 8, gyb, gx + gs + 8, gyb, { color: 'rgba(255,255,255,0.28)', lw: 1.4 });
   D.line(ctx, gx, gyb, gx, gyb - gs - 8, { color: 'rgba(255,255,255,0.28)', lw: 1.4 });
+  D.line(ctx, gx, gyb - gs / 2, gx + gs, gyb - gs / 2, { color: 'rgba(255,255,255,0.1)', lw: 1 });
+  D.line(ctx, gx + gs / 2, gyb - gs, gx + gs / 2, gyb, { color: 'rgba(255,255,255,0.1)', lw: 1 });
   D.line(ctx, gx, gyb, gx + gs, gyb - gs, { color: 'rgba(255,255,255,0.22)', lw: 1.4, dash: [4, 5] });
   // A-law benzeri S eğrisi — kutu sınırları [gx..gx+gs, gyb-gs..gyb] içinde tam oturur
   const A = 87.6;
@@ -275,19 +281,19 @@ function scene3(E) {
   D.plot(ctx, (uu) => comp(uu * 2 - 1), { x: gx, y: gyb - gs / 2, w: gs, amp: -gs / 2, color: b, lw: 3, samples: 220, glow: 10 });
   D.text(ctx, 'giriş genliği', gx + gs / 2, gyb + 24, { size: 11.5, family: 'mono', color: 'rgba(206,222,244,0.55)', align: 'center' });
   D.text(ctx, 'çıkış kodu', gx - 12, gyb - gs - 4, { size: 11, family: 'mono', color: 'rgba(206,222,244,0.55)' });
-  // açıklama — sağdaki basamak kutularıyla çakışmaz (genişlik 440 px)
+  // açıklama — sağdaki basamak kutularıyla birebir üst/alt eşleşir
   const tx = CL.x + 248;
   D.text(ctx, 'Doğrusal kuantizasyon', tx, CL.y + 70, { size: 14.5, family: 'display', weight: 600, color: 'rgba(226,238,252,0.82)' });
   D.paragraph(ctx, 'Basamaklar eşit aralıklı. Sessiz konuşmalar kaba basamaklara düşer; yüksek sesler gereğinden fazla basamak harcar.', tx, CL.y + 94, 434, { size: 12.2, weight: 500, color: 'rgba(212,227,246,0.62)', lh: 1.45, maxLines: 2 });
   D.text(ctx, 'A-law (Avrupa/TR) · μ-law (K. Amerika) — logaritmik', tx, CL.y + 148, { size: 14.5, family: 'display', weight: 600, color: b });
   D.paragraph(ctx, 'Küçük genliklerde basamaklar sıklaşır, büyüklerde seyrelir. 8 bitlik kod, 12–14 bit doğrusal dinamik aralık kazanır.', tx, CL.y + 172, 434, { size: 12.2, weight: 500, color: 'rgba(212,227,246,0.62)', lh: 1.45, maxLines: 2 });
-  // küçük ölçekli basamak yoğunluğu görseli
+  // küçük ölçekli basamak yoğunluğu görseli (üst: doğrusal, alt: logaritmik)
   const sx = CL.x + CL.w - 176, sy = CL.y + 56;
   for (let i = 0; i < 2; i++) {
     const yy = sy + i * 74;
     D.roundRect(ctx, sx, yy, 154, 42, 8); ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke();
-    for (let k = 0; k <= 12; k++) { const p = k / 12; const x2 = sx + 8 + p * 138 * (i === 0 ? p * 0.55 + 0.45 : 1); D.line(ctx, x2, yy + 7, x2, yy + 35, { color: withAlpha(b, 0.35 + p * 0.5), lw: 1.4 }); }
-    D.text(ctx, i === 0 ? 'log: küçük seste sık' : 'doğrusal: eşit aralık', sx + 77, yy + 56, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.58)', align: 'center' });
+    for (let k = 0; k <= 12; k++) { const p = k / 12; const x2 = sx + 8 + (i === 0 ? p * 138 : Math.pow(p, 2.2) * 138); D.line(ctx, x2, yy + 7, x2, yy + 35, { color: withAlpha(i === 0 ? '#dbe8fb' : b, 0.35 + (1 - p) * 0.55), lw: 1.4 }); }
+    D.text(ctx, i === 0 ? 'doğrusal: eşit aralık' : 'log: küçük seste sık', sx + 77, yy + 56, { size: 10.2, family: 'mono', color: i === 0 ? 'rgba(206,222,244,0.58)' : b, align: 'center' });
   }
 
   // Alt sağ: bit hızı
@@ -296,10 +302,10 @@ function scene3(E) {
   D.text(ctx, 'DS0 — TEK SAYISAL SES KANALI', CR.x + 22, CR.y + 28, { size: 10.8, family: 'mono', weight: 600, color: a, ls: 1.1 });
   D.panel(ctx, CR.x + 22, CR.y + 44, CR.w - 44, 100, { fill: 'rgba(8,13,24,0.74)', stroke: withAlpha(a, 0.24), r: 14 });
   D.text(ctx, 'R_b = f_s × n', CR.x + 42, CR.y + 74, { size: 14, family: 'mono', color: 'rgba(212,227,246,0.62)' });
-  D.text(ctx, '8 000 × 8 = 64 000 bit/s', CR.x + 42, CR.y + 116, { size: 26, family: 'mono', weight: 600, color: '#f4f8fd' });
+  D.text(ctx, '8 000 × 8 = 64 000 bit/s', CR.x + 42, CR.y + 114, { size: 22.5, family: 'mono', weight: 600, color: '#f4f8fd' });
   D.text(ctx, '= 64 kbit/s', CR.x + CR.w - 42, CR.y + 114, { size: 18, family: 'mono', weight: 600, color: a, align: 'right' });
-  D.text(ctx, '24 kanal → 1,544 Mbit/s (T1)  ·  30 kanal → 2,048 Mbit/s (E1)', CR.x + 22, CR.y + 178, { size: 14, family: 'mono', weight: 600, color: CY });
-  D.text(ctx, 'Her konuşma 64 kbit/s’lik bir DS0 kanalıdır; bir sonraki sahne bu kanalları zamanla çoklar.', CR.x + 22, CR.y + 210, { size: 12.5, family: 'body', color: 'rgba(212,227,246,0.6)' });
+  D.text(ctx, '24 kanal → 1,544 Mbit/s (T1)  ·  30 kanal → 2,048 Mbit/s (E1)', CR.x + 22, CR.y + 174, { size: 13.6, family: 'mono', weight: 600, color: CY });
+  D.paragraph(ctx, 'Her konuşma 64 kbit/s’lik bir DS0 kanalıdır; bir sonraki sahne bu kanalları zamanla çoklar.', CR.x + 22, CR.y + 200, CR.w - 44, { size: 12.2, color: 'rgba(212,227,246,0.6)', lh: 1.4, maxLines: 2 });
 }
 
 // ---------- Sahne 4: T1, TDM & Omurga ----------
@@ -321,31 +327,30 @@ function scene4(E) {
     const mid = (a0 + a1) / 2, tx = ccx + Math.cos(mid) * (RR + 16), ty = ccy + Math.sin(mid) * (RR + 16);
     D.text(ctx, `${i + 1}`, tx, ty + 3.5, { size: 9.5, family: 'mono', weight: 600, color: active ? '#fff' : 'rgba(206,224,245,0.5)', align: 'center', baseline: 'middle' });
   }
-  D.circle(ctx, ccx, ccy, RR - 34, { fill: 'rgba(8,14,26,0.9)', stroke: 'rgba(255,255,255,0.1)', lw: 1.4 });
+  // dönen tarayıcı işaretçi (göbek kenarında — merkez TDM yazısını asla kesmez!)
+  const ang = ptr * TAU - Math.PI / 2;
+  D.circle(ctx, ccx, ccy, RR - 34, { fill: 'rgba(8,14,26,0.92)', stroke: 'rgba(255,255,255,0.12)', lw: 1.4 });
+  ctx.save(); ctx.translate(ccx, ccy); ctx.rotate(ang); ctx.shadowColor = AM; ctx.shadowBlur = 14; ctx.fillStyle = AM;
+  ctx.beginPath(); ctx.moveTo(RR - 26, 0); ctx.lineTo(RR - 39, -6.5); ctx.lineTo(RR - 39, 6.5); ctx.closePath(); ctx.fill(); ctx.restore();
   D.text(ctx, 'TDM', ccx, ccy - 4, { size: 26, family: 'display', weight: 600, color: '#f4f8fd', align: 'center' });
   D.text(ctx, '24 × 64 kbit/s', ccx, ccy + 20, { size: 11, family: 'mono', color: a, align: 'center' });
-  // dönen iğne
-  const ang = ptr * TAU - Math.PI / 2;
-  ctx.save(); ctx.translate(ccx, ccy); ctx.rotate(ang); ctx.shadowColor = AM; ctx.shadowBlur = 14; ctx.strokeStyle = AM; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(RR - 32, 0); ctx.stroke(); ctx.restore();
-  D.circle(ctx, ccx, ccy, 5, { fill: AM });
   // sağ açıklama
   const nx = L.x + 446;
-  D.text(ctx, 'ZAMAN DİLİMİ = 8 bit', nx, L.y + 96, { size: 11, family: 'mono', weight: 600, color: AM });
-  D.text(ctx, 'Her kanal kendi örneğini', nx, L.y + 132, { size: 18, family: 'display', weight: 600, color: '#f3f8fd' });
-  D.text(ctx, 'kısa bir zaman diliminde', nx, L.y + 156, { size: 18, family: 'display', weight: 600, color: '#f3f8fd' });
-  D.text(ctx, 'yazar, sonra sıra devredilir.', nx, L.y + 180, { size: 18, family: 'display', weight: 600, color: '#f3f8fd' });
-  D.text(ctx, 'Çerçeve süresi: 125 µs', nx, L.y + 224, { size: 15, family: 'mono', weight: 600, color: b });
-  D.text(ctx, 'Saniyede 8 000 çerçeve', nx, L.y + 250, { size: 13, family: 'mono', color: 'rgba(212,227,246,0.62)' });
-  D.text(ctx, 'Her dilim 8 bit = 1 örnek', nx, L.y + 276, { size: 13, family: 'mono', color: 'rgba(212,227,246,0.62)' });
-  D.text(ctx, '24 dilim + 1 çerçeveleme biti', nx, L.y + 302, { size: 13, family: 'mono', color: 'rgba(212,227,246,0.62)' });
-  D.tag(ctx, nx, L.y + 332, 'T1 / DS1: 1,544 Mbit/s', { color: '#07101a', bg: a, size: 12.5, align: 'left', weight: 700, upper: false, ls: 0.3 });
+  D.text(ctx, 'ZAMAN DİLİMİ = 8 bit', nx, L.y + 82, { size: 11, family: 'mono', weight: 600, color: AM });
+  D.text(ctx, 'Her kanal kendi örneğini', nx, L.y + 118, { size: 18, family: 'display', weight: 600, color: '#f3f8fd' });
+  D.text(ctx, 'kısa bir zaman diliminde', nx, L.y + 142, { size: 18, family: 'display', weight: 600, color: '#f3f8fd' });
+  D.text(ctx, 'yazar, sonra sıra devredilir.', nx, L.y + 166, { size: 18, family: 'display', weight: 600, color: '#f3f8fd' });
+  D.text(ctx, 'Çerçeve süresi: 125 µs', nx, L.y + 210, { size: 15, family: 'mono', weight: 600, color: b });
+  D.text(ctx, 'Saniyede 8 000 çerçeve', nx, L.y + 236, { size: 13, family: 'mono', color: 'rgba(212,227,246,0.62)' });
+  D.text(ctx, 'Her dilim 8 bit = 1 örnek', nx, L.y + 262, { size: 13, family: 'mono', color: 'rgba(212,227,246,0.62)' });
+  D.text(ctx, '24 dilim + 1 çerçeveleme biti', nx, L.y + 288, { size: 13, family: 'mono', color: 'rgba(212,227,246,0.62)' });
+  D.tag(ctx, nx, L.y + 318, 'T1 / DS1: 1,544 Mbit/s', { color: '#07101a', bg: a, size: 12.5, align: 'left', weight: 700, upper: false, ls: 0.3 });
 
-  // Sağ: T1 çerçeve yapısı
+  // Sağ: T1 çerçeve yapısı (1 bitlik F dilimi ince, 8 bitlik 24 ses dilimi geniş!)
   const R = { x: 784, y: 214, w: 772, h: 350 };
   D.panel(ctx, R.x, R.y, R.w, R.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'T1 ÇERÇEVESİ — 193 BİT / 125 µs', R.x + 22, R.y + 30, { size: 10.8, family: 'mono', weight: 600, color: a, ls: 1.1 });
-  const fx0 = R.x + 84, fw = R.w - 108, slotW = fw / 25;
+  const fx0 = R.x + 84, fw = R.w - 108, fBitW = 16, slotW = (fw - fBitW - 4) / 24;
   for (let fr = 0; fr < 3; fr++) {
     const fy = R.y + 66 + fr * 66;
     for (let i = 0; i < 24; i++) {
@@ -355,9 +360,10 @@ function scene4(E) {
       ctx.strokeStyle = withAlpha(CH24[i % CH24.length], active ? 1 : 0.35); ctx.lineWidth = active ? 1.8 : 1; ctx.stroke();
       if (fr === 0) D.text(ctx, `${i + 1}`, fx0 + i * slotW + slotW / 2, fy + 20, { size: 9.2, family: 'mono', weight: 700, color: active ? '#07101a' : 'rgba(235,244,254,0.84)', align: 'center', baseline: 'middle' });
     }
-    // framing bit
-    D.roundRect(ctx, fx0 + 24 * slotW + 1, fy, slotW - 2, 38, 5); ctx.fillStyle = withAlpha(AM, 0.8); ctx.fill();
-    D.text(ctx, 'F', fx0 + 24 * slotW + slotW / 2, fy + 20, { size: 10.5, family: 'mono', weight: 700, color: '#1a1206', align: 'center', baseline: 'middle' });
+    // 1 bitlik ince framing biti (8 bitlik kanallardan görsel olarak açıkça dar!)
+    const fbx = fx0 + 24 * slotW + 3;
+    D.roundRect(ctx, fbx, fy, fBitW, 38, 4); ctx.fillStyle = withAlpha(AM, 0.88); ctx.fill();
+    D.text(ctx, 'F', fbx + fBitW / 2, fy + 20, { size: 10, family: 'mono', weight: 700, color: '#1a1206', align: 'center', baseline: 'middle' });
     D.text(ctx, `çerçeve ${fr + 1}`, fx0 - 10, fy + 20, { size: 10, family: 'mono', color: 'rgba(206,222,244,0.52)', align: 'right', baseline: 'middle' });
   }
   // 1 bit kılavuz çizgileri — sol ve sağa hizalanmış, sıfır çakışma
@@ -376,30 +382,30 @@ function scene4(E) {
     ['E1', '30 ses + 1 çerçeveleme + 1 sinyalleşme', '256 bit × 8 000 (32 × 8)', '2,048 Mbit/s', a],
   ];
   cols.forEach(([n, l2, l3, l4, c], i) => {
-    const x = BL.x + 22 + i * 334, y = BL.y + 46, w = 318, h = 112;
+    const x = BL.x + 22 + i * 334, y = BL.y + 44, w = 318, h = 102;
     D.panel(ctx, x, y, w, h, { fill: 'rgba(255,255,255,0.03)', stroke: withAlpha(c, 0.24), r: 13 });
-    D.text(ctx, n, x + 14, y + 26, { size: 17, family: 'display', weight: 600, color: c });
-    D.text(ctx, l2, x + 14, y + 48, { size: 11.5, family: 'mono', color: 'rgba(212,227,246,0.62)' });
-    D.text(ctx, l3, x + 14, y + 68, { size: 11.5, family: 'mono', color: 'rgba(212,227,246,0.62)' });
-    D.text(ctx, l4, x + w - 14, y + 96, { size: 16, family: 'mono', weight: 600, color: c, align: 'right' });
+    D.text(ctx, n, x + 14, y + 24, { size: 16.5, family: 'display', weight: 600, color: c });
+    D.text(ctx, l2, x + 14, y + 45, { size: 11.2, family: 'mono', color: 'rgba(212,227,246,0.62)' });
+    D.text(ctx, l3, x + 14, y + 64, { size: 11.2, family: 'mono', color: 'rgba(212,227,246,0.62)' });
+    D.text(ctx, l4, x + w - 14, y + 90, { size: 15.5, family: 'mono', weight: 600, color: c, align: 'right' });
   });
-  D.text(ctx, 'Her iki sistemde de tek ses kanalı 64 kbit/s’dir; fark çerçeve ve sinyalleşme düzenidir.', BL.x + 22, BL.y + BL.h - 12, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.56)' });
+  D.text(ctx, 'Her iki sistemde de tek ses kanalı 64 kbit/s’dir; fark çerçeve ve sinyalleşme düzenidir.', BL.x + 22, BL.y + BL.h - 14, { size: 11.6, family: 'body', color: 'rgba(212,227,246,0.56)' });
 
   // Alt sağ: hiyerarşi merdiveni
   const BR = { x: 764, y: 584, w: 792, h: 178 };
   D.panel(ctx, BR.x, BR.y, BR.w, BR.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'PDH → SDH / SONET → OPTİK OMURGA', BR.x + 22, BR.y + 28, { size: 10.8, family: 'mono', weight: 600, color: a, ls: 1.05 });
   const steps = [['DS0', '64 k'], ['T1 / E1', '1,5 / 2 M'], ['T3 / E3', '45 / 34 M'], ['STM-1', '155 M'], ['STM-16', '2,5 G'], ['STM-64', '10 G']];
-  const sy = BR.y + 56, sw = (BR.w - 44) / steps.length;
+  const sw = (BR.w - 44) / steps.length;
   steps.forEach(([n, v], i) => {
-    const x = BR.x + 22 + i * sw, h = 34 + i * 10, yb = BR.y + BR.h - 22;
-    D.roundRect(ctx, x + 4, yb - h, sw - 8, h, 8);
+    const x = BR.x + 22 + i * sw, h = 34 + i * 9, yb = BR.y + BR.h - 32;
+    D.roundRect(ctx, x + 7, yb - h, sw - 14, h, 8);
     const gg = ctx.createLinearGradient(0, yb - h, 0, yb); gg.addColorStop(0, withAlpha([b, a, b, a, b, VI][i], 0.8)); gg.addColorStop(1, withAlpha([b, a, b, a, b, VI][i], 0.2)); ctx.fillStyle = gg; ctx.fill();
-    D.text(ctx, n, x + sw / 2, yb - h - 20, { size: 11.5, family: 'mono', weight: 600, color: '#f4f8fd', align: 'center' });
-    D.text(ctx, v, x + sw / 2, yb - h / 2 + 4, { size: 12.5, family: 'mono', weight: 600, color: '#07101a', align: 'center' });
-    if (i < steps.length - 1) D.arrow(ctx, x + sw - 7, yb - h / 2, x + sw + 2, yb - h / 2, { color: 'rgba(255,255,255,0.4)', lw: 1.4, head: 5 });
+    D.text(ctx, n, x + sw / 2, yb - h - 14, { size: 11.5, family: 'mono', weight: 600, color: '#f4f8fd', align: 'center' });
+    D.text(ctx, v, x + sw / 2, yb - h / 2 + 4, { size: 12.2, family: 'mono', weight: 600, color: '#07101a', align: 'center' });
+    if (i < steps.length - 1) D.arrow(ctx, x + sw - 5, yb - h / 2, x + sw + 5, yb - h / 2, { color: 'rgba(255,255,255,0.45)', lw: 1.4, head: 5 });
   });
-  D.text(ctx, 'TDM hiyerarşisi kanalları gruplar, grupları üst gruplara bağlar; SDH/SONET senkron çerçevelerle fibere taşır.', BR.x + 22, BR.y + BR.h - 6, { size: 11.5, family: 'body', color: 'rgba(212,227,246,0.56)' });
+  D.text(ctx, 'TDM hiyerarşisi kanalları gruplar; SDH/SONET senkron çerçevelerle optik omurgaya taşır.', BR.x + 22, BR.y + BR.h - 12, { size: 11.4, family: 'body', color: 'rgba(212,227,246,0.56)' });
 }
 
 export function renderCh04(E) {

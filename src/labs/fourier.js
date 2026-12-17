@@ -21,7 +21,7 @@ const KINDS = {
   },
   saw: {
     name: 'Testere dalga', formula: 'x(t) ≈ (2/π) [ sin(ω₀t) − 1/2 sin(2ω₀t) + 1/3 sin(3ω₀t) − … ]',
-    ideal: (ph) => { const v = D.mod(ph / (2 * Math.PI), 1); return 2 * v - 1; },
+    ideal: (ph) => 2 * D.mod(ph / (2 * Math.PI) + 0.5, 1) - 1,
     terms: (N, ph) => {
       const out = [];
       for (let n = 1; n <= N; n++) out.push({ n, a: (2 / (Math.PI * n)) * (((n - 1) % 2 === 0) ? 1 : -1), ph: Math.sin(n * ph) });
@@ -49,7 +49,7 @@ export function render(root, meta) {
     <div class="lab-stage"><canvas id="lab-canvas" aria-label="Harmonik sentez osiloskobu ve spektrum"></canvas></div>
     <div class="lab-controls">
       ${ctlSeg('seg-kind', 'Hedef dalga', [{ v: 'square', l: 'Kare' }, { v: 'saw', l: 'Testere' }, { v: 'tri', l: 'Üçgen' }], 'square')}
-      ${ctlSlider('r-harm', 'Harmonik sayısı (N)', 1, 15, 1, 9, (v) => `${v}`)}
+      ${ctlSlider('r-harm', 'En yüksek harmonik (n_maks)', 1, 15, 1, 9, (v) => `${v}`)}
       ${ctlSlider('r-noise', 'Gürültü', 0, 30, 1, 0, (v) => `%${v}`)}
     </div>
     <div class="lab-readouts">
@@ -90,8 +90,8 @@ export function render(root, meta) {
     setRO(root, 'ro-terms', `${terms.length} terim`);
     const maxHarm = terms.length ? terms[terms.length - 1].n : 1;
     setRO(root, 'ro-bw', `≈ ${maxHarm} × f₀`);
-    setRO(root, 'ro-gibbs', `${fmtNum(m.overshoot, 1)}%`);
-    setRO(root, 'ro-err', `${fmtNum(m.rmsPct, 1)}%`);
+    setRO(root, 'ro-gibbs', `%${fmtNum(m.overshoot, 1)}`);
+    setRO(root, 'ro-err', `%${fmtNum(m.rmsPct, 1)}`);
 
     // ---------- Zaman paneli ----------
     const P1 = { x: 36, y: 34, w: 792, h: 300 };
@@ -131,10 +131,18 @@ export function render(root, meta) {
     D.text(ctx, 'sentez (N harmonik)', lx + 157, ly + 1, { size: 11.5, family: 'mono', color: 'rgba(212,226,246,0.6)', baseline: 'middle' });
     D.text(ctx, '−1', x0 - 10, yc + amp, { size: 10.5, family: 'mono', color: 'rgba(204,220,242,0.4)', align: 'right', baseline: 'middle' });
     D.text(ctx, '+1', x0 - 10, yc - amp, { size: 10.5, family: 'mono', color: 'rgba(204,220,242,0.4)', align: 'right', baseline: 'middle' });
-    // Gibbs işaretçisi (kare dalgada N>=3)
-    if (state.kind === 'square' && state.N >= 3 && m.overshoot > 4) {
-      D.text(ctx, `Gibbs ≈ %${fmtNum(m.overshoot, 1)}`, P1.x + P1.w - 24, P1.y + 54, { size: 12, family: 'mono', weight: 600, color: amber, align: 'right' });
-      D.arrow(ctx, P1.x + P1.w - 150, P1.y + 48, P1.x + P1.w - 195, P1.y + 66, { color: amber, lw: 1.6, head: 7, curve: 0.12, alpha: 0.85 });
+    // Gibbs işaretçisi (kare ve testere dalgada canlı sıçrama tepesini izler)
+    if ((state.kind === 'square' || state.kind === 'saw') && state.N >= 3 && m.overshoot > 4) {
+      const peakPh = state.kind === 'square' ? Math.PI / (state.N + 1) : Math.PI - Math.PI / (state.N + 1);
+      // phaseOf(u) = 4π u - t*0.9 ≡ peakPh (mod 2π) → [0.18, 0.82] aralığındaki ilk u'yu bul
+      let uPeak = D.mod((peakPh + t * 0.9) / (D.TAU * 2), 0.5);
+      if (uPeak < 0.25) uPeak += 0.5;
+      const gx = x0 + uPeak * wPlot;
+      const gy = yc - sumTerms(state.kind, state.N, phaseOf(uPeak)) * amp;
+      const tagX = D.clamp(gx + 86, P1.x + 140, P1.x + P1.w - 22);
+      D.text(ctx, `Gibbs ≈ %${fmtNum(m.overshoot, 1)}`, tagX, P1.y + 52, { size: 11.8, family: 'mono', weight: 600, color: amber, align: 'right' });
+      D.arrow(ctx, tagX - 58, P1.y + 58, gx + 4, gy - 4, { color: amber, lw: 1.6, head: 7, curve: 0.14, alpha: 0.88 });
+      D.glowDot(ctx, gx, gy, 3.6, amber, 10, 0.95);
     }
 
     // ---------- Spektrum paneli ----------
@@ -177,7 +185,7 @@ export function render(root, meta) {
         D.text(ctx, `${n}`, bx + slotW / 2, baseY + 17, { size: 10.2, family: 'mono', color: active ? 'rgba(232,241,252,0.8)' : 'rgba(200,218,242,0.32)', align: 'center' });
       }
     }
-    D.text(ctx, 'harmonik numarası n · genlik ∝ 1/n', P2.x + P2.w / 2, P2.y + P2.h - 10, { size: 10.5, family: 'mono', color: 'rgba(204,220,242,0.42)', align: 'center' });
+    D.text(ctx, state.kind === 'tri' ? 'harmonik numarası n · genlik ∝ 1/n²' : 'harmonik numarası n · genlik ∝ 1/n', P2.x + P2.w / 2, P2.y + P2.h - 10, { size: 10.5, family: 'mono', color: 'rgba(204,220,242,0.42)', align: 'center' });
 
     // ---------- Alt formül & içgörü şeridi ----------
     const P3 = { x: 36, y: 352, w: 1208, h: 136 };

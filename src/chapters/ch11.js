@@ -56,34 +56,46 @@ function scene1(E) {
     { k: 'P_rx', s: 'EIRP − FSPL', v: prx, c: b },
   ];
   const sx0 = L.x + 120, slotW = 196;
-  // barlar
+  // barlar (u ile kademeli yükselir)
+  const kBars = [ep(u, 0.03, 0.22), ep(u, 0.14, 0.34), ep(u, 0.26, 0.48)];
   stages.forEach((s, i) => {
-    const cx = sx0 + i * slotW + 70, valY = yDb(s.v), x = cx - 38;
-    ctx.save(); const gg = ctx.createLinearGradient(0, valY, 0, bot); gg.addColorStop(0, s.c); gg.addColorStop(1, withAlpha(s.c, 0.16));
-    ctx.shadowColor = s.c; ctx.shadowBlur = 12; D.roundRect(ctx, x, valY, 76, bot - valY, 8); ctx.fillStyle = gg; ctx.fill(); ctx.restore();
-    D.text(ctx, s.k, cx, valY - 32, { size: 12.6, family: 'mono', weight: 600, color: s.c, align: 'center' });
-    D.text(ctx, fmt(s.v, 1) + ' dBm', cx, valY - 12, { size: 14.5, family: 'mono', weight: 600, color: '#f4f8fd', align: 'center' });
-    D.text(ctx, s.s, cx, bot - 12, { size: 10.2, family: 'mono', weight: 600, color: 'rgba(7,16,26,0.82)', align: 'center', maxWidth: 68 });
+    const k = kBars[i];
+    const cx = sx0 + i * slotW + 70, targetY = yDb(s.v), valY = lerp(bot, targetY, k), x = cx - 38;
+    ctx.save(); const gg = ctx.createLinearGradient(0, valY, 0, bot); gg.addColorStop(0, s.c); gg.addColorStop(1, withAlpha(s.c, 0.18));
+    ctx.shadowColor = s.c; ctx.shadowBlur = 12; D.roundRect(ctx, x, valY, 76, Math.max(4, bot - valY), 8); ctx.fillStyle = gg; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalAlpha *= k;
+    D.text(ctx, s.k, cx, targetY - 32, { size: 12.6, family: 'mono', weight: 600, color: s.c, align: 'center' });
+    D.text(ctx, fmt(s.v, 1) + ' dBm', cx, targetY - 12, { size: 14.5, family: 'mono', weight: 600, color: '#f4f8fd', align: 'center' });
+    D.text(ctx, s.s, cx, bot - 12, { size: 10.2, family: 'mono', weight: 600, color: 'rgba(232,243,255,0.88)', align: 'center', maxWidth: 72 });
+    ctx.restore();
   });
   // +G_t oku (P_t → EIRP)
-  const yGain = yDb(eirp) + 26;
-  D.arrow(ctx, sx0 + 70 + 46, yGain, sx0 + slotW + 70 - 46, yGain, { color: AM, lw: 2.2, head: 8, dash: [5, 4] });
-  D.text(ctx, '+8 dB (G_t)', sx0 + slotW / 2 + 70, yGain - 10, { size: 10.4, family: 'mono', weight: 600, color: AM, align: 'center' });
-  // FSPL kaybı oku (EIRP → P_rx)
-  const yLoss = yDb(prx) - 34;
-  D.arrow(ctx, sx0 + slotW + 70 + 46, yLoss, sx0 + 2 * slotW + 70 - 46, yLoss, { color: RED, lw: 2.4, head: 9, dash: [6, 5] });
-  D.text(ctx, 'FSPL −97,3 dB', sx0 + slotW * 1.5 + 70, yLoss - 10, { size: 11.5, family: 'mono', weight: 600, color: '#ffb1ba', align: 'center' });
+  const yGain = yDb(eirp) + 18;
+  ctx.save(); ctx.globalAlpha *= kBars[1];
+  D.arrow(ctx, sx0 + 70 + 44, yDb(pt), sx0 + slotW + 70 - 44, yGain, { color: AM, lw: 2.2, head: 8, dash: [5, 4] });
+  D.text(ctx, '+8 dB (G_t)', sx0 + slotW / 2 + 70, yGain - 16, { size: 10.4, family: 'mono', weight: 600, color: AM, align: 'center' });
+  ctx.restore();
+  // FSPL kaybı oku (EIRP tepesinden P_rx tepesine gerçek dikey düşüş!)
+  const fx1 = sx0 + slotW + 70 + 42, fy1 = yDb(eirp) + 8;
+  const fx2 = sx0 + 2 * slotW + 70 - 42, fy2 = yDb(prx) - 4;
+  ctx.save(); ctx.globalAlpha *= kBars[2];
+  D.arrow(ctx, fx1, fy1, fx2, fy2, { color: RED, lw: 2.6, head: 9, dash: [6, 5] });
+  D.tag(ctx, (fx1 + fx2) / 2 + 8, (fy1 + fy2) / 2 - 14, 'FSPL −97,3 dB', { color: '#ffb1ba', bg: 'rgba(30,8,14,0.92)', border: withAlpha(RED, 0.36), size: 11.2, align: 'center', upper: false, ls: 0.1 });
+  ctx.restore();
   // gürültü tabanı
   const ny = yDb(noise);
   D.line(ctx, L.x + 60, ny, L.x + L.w - 20, ny, { color: withAlpha(RED, 0.7), lw: 1.8, dash: [7, 5] });
   D.tag(ctx, L.x + 236, ny + 16, `N = ${fmt(noise, 1)} dBm`, { color: '#ffc1c8', bg: 'rgba(30,8,14,0.94)', border: withAlpha(RED, 0.34), size: 10.8, align: 'left', upper: false, ls: 0.1 });
   D.text(ctx, 'N = −174 dBm/Hz + 10log₁₀(B) + NF', L.x + L.w - 22, ny + 26, { size: 10.8, family: 'mono', weight: 600, color: 'rgba(255,193,200,0.82)', align: 'right' });
   // SNR oku
+  const kSnr = ep(u, 0.4, 0.64);
   const snrX = sx0 + 2 * slotW + 70 + 56, yS = yDb(prx);
+  ctx.save(); ctx.globalAlpha *= kSnr;
   D.arrow(ctx, snrX, ny, snrX, yS, { color: GR, lw: 3, head: 10, double: true });
   D.panel(ctx, snrX + 12, (ny + yS) / 2 - 22, 132, 44, { fill: 'rgba(8,13,24,0.94)', stroke: withAlpha(GR, 0.42), r: 10 });
   D.text(ctx, `SNR ${fmt(snr, 1)} dB`, snrX + 78, (ny + yS) / 2 - 5, { size: 13.5, family: 'mono', weight: 600, color: '#f4f8fd', align: 'center' });
   D.text(ctx, `doğrusal ≈ ${fmt(snrLin, 0)}`, snrX + 78, (ny + yS) / 2 + 12, { size: 10.4, family: 'mono', color: 'rgba(212,227,246,0.62)', align: 'center' });
+  ctx.restore();
   D.text(ctx, 'Yol kaybı mesafeyle 20log d, frekansla 20log f büyür. Bant genişliği 10× artarsa gürültü tabanı +10 dB yükselir.', L.x + 22, L.y + L.h - 12, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.58)' });
 
   // Alt sağ: kapasite
@@ -131,12 +143,12 @@ function scene2(E) {
   const backY = T.y + 200;
   D.curveArrow(ctx, [[bx0 + 4 * (bw + gap) + bw / 2, by + bh + 4], [bx0 + 4 * (bw + gap) + bw / 2, backY + 24], [bx0 + bw / 2, backY + 24], [bx0 + bw / 2, by + bh + 4]], { color: withAlpha(PK, 0.65), lw: 2.2, head: 9, dash: [7, 6] });
   D.tag(ctx, T.x + T.w / 2, backY + 14, 'kapalı döngü: anomali → alarm → trafiği yedek yola yönlendir → doğrula', { color: '#ffe3f0', bg: 'rgba(8,13,24,0.94)', border: withAlpha(PK, 0.32), size: 11.5, align: 'center', upper: false, ls: 0.15 });
-  // SNMP vs gNMI mini karşılaştırma
-  const x1 = T.x + 50, y1 = T.y + 168;
-  D.text(ctx, 'SNMP polling (5 dk):', x1, y1 + 6, { size: 10.5, family: 'mono', weight: 600, color: 'rgba(212,227,246,0.6)' });
-  for (let k = 0; k < 4; k++) D.glowDot(ctx, x1 + 178 + k * 26, y1 + 1, 3.4, AM, 8, 0.8);
-  D.text(ctx, 'gNMI streaming (100 ms):', x1 + 300, y1 + 6, { size: 10.5, family: 'mono', weight: 600, color: GR });
-  for (let k = 0; k < 34; k++) D.glowDot(ctx, x1 + 500 + k * 9, y1 + 1, 2.3 + 0.5 * Math.sin(t * 6 + k), GR, 5, 0.8);
+  // SNMP vs gNMI mini karşılaştırma (geri besleme dikey bacakları arasında, temiz yerleşim)
+  const x1 = T.x + 224, y1 = T.y + 172;
+  D.text(ctx, 'SNMP polling (5 dk):', x1, y1 + 6, { size: 10.5, family: 'mono', weight: 600, color: 'rgba(212,227,246,0.64)' });
+  for (let k = 0; k < 4; k++) D.glowDot(ctx, x1 + 176 + k * 28, y1 + 1, 3.4, AM, 8, 0.85);
+  D.text(ctx, 'gNMI streaming (100 ms):', x1 + 318, y1 + 6, { size: 10.5, family: 'mono', weight: 600, color: GR });
+  for (let k = 0; k < 34; k++) D.glowDot(ctx, x1 + 516 + k * 10, y1 + 1, 2.3 + 0.5 * Math.sin(t * 6 + k), GR, 5, 0.85);
 
   // Alt sol: üç sütun
   const L = { x: 44, y: 492, w: 866, h: 268 };
@@ -168,16 +180,26 @@ function scene2(E) {
   const danger = R.y + 106;
   D.line(ctx, gx + 12, danger, gx + gw - 14, danger, { color: withAlpha(RED, 0.55), lw: 1.4, dash: [4, 5] });
   D.text(ctx, 'SLO eşiği', gx + gw - 14, danger - 6, { size: 9.6, family: 'mono', color: '#ffb1ba', align: 'right' });
+  const traceReveal = clamp(0.18 + 0.82 * ep(u, 0.08, 0.78), 0.18, 1);
   D.plot(ctx, (uu) => {
     const x = uu * 9.2; const spike = 1.35 * Math.exp(-Math.pow((x - 4.1) / 0.38, 2));
     return clamp(0.26 + 0.1 * Math.sin(x * 2.2) + 0.05 * Math.sin(x * 7.1) + spike - 0.11 * (x > 5.4 ? 1 : 0) * (1 - Math.exp(-(x - 5.4) * 1.5)), 0, 2) / 1.9;
-  }, { x: gx + 16, y: gy + gh - 24, w: gw - 30, amp: -gh + 56, color: CY, lw: 2.4, samples: 280, glow: 8 });
-  D.circle(ctx, gx + 16 + (gw - 30) * (4.1 / 9.2), gy + gh - 24 - 1.62 * ((gh - 56) / 1.9), 6, { fill: RED });
-  D.tag(ctx, gx + 16 + (gw - 30) * (4.1 / 9.2) + 8, gy + 44, 'anomali', { color: '#ffc1c8', bg: 'rgba(30,8,14,0.92)', border: withAlpha(RED, 0.34), size: 10.2, align: 'left', upper: false, ls: 0.1 });
-  D.tag(ctx, gx + 16 + (gw - 30) * (7.1 / 9.2), gy + gh - 52, 'yeniden yönlendirme sonrası', { color: '#c7f7d9', bg: 'rgba(8,22,15,0.92)', border: withAlpha(GR, 0.34), size: 9.2, align: 'center', upper: false, ls: 0.1 });
-  // adımlar
-  const steps = ['1 · Toplama: gNMI/Ipfix/log akışı', '2 · Tespit: eşik + ML tabanlı anomali', '3 · Karar: etkilenen yolları hesapla', '4 · Eylem: SDN ile trafiği yedek yola al', '5 · Doğrulama: p99 düşer, SLO tutturulur'];
-  steps.forEach((s, i) => { const y = R.y + 50 + i * 36; D.text(ctx, s, R.x + 342, y, { size: 10.8, family: 'mono', weight: i === 4 ? 600 : 500, color: i === 4 ? GR : 'rgba(224,236,252,0.78)' }); });
+  }, { x: gx + 16, y: gy + gh - 24, w: gw - 30, amp: -gh + 56, color: CY, lw: 2.4, samples: 280, glow: 8, to: traceReveal });
+  if (traceReveal > 0.44) {
+    D.circle(ctx, gx + 16 + (gw - 30) * (4.1 / 9.2), gy + gh - 24 - 1.62 * ((gh - 56) / 1.9), 6, { fill: RED });
+    D.tag(ctx, gx + 16 + (gw - 30) * (4.1 / 9.2) + 8, gy + 44, 'anomali', { color: '#ffc1c8', bg: 'rgba(30,8,14,0.92)', border: withAlpha(RED, 0.34), size: 10.2, align: 'left', upper: false, ls: 0.1 });
+  }
+  if (traceReveal > 0.72) {
+    D.tag(ctx, gx + gw - 14, gy + gh - 48, 'yedek yol sonrası', { color: '#c7f7d9', bg: 'rgba(8,22,15,0.92)', border: withAlpha(GR, 0.34), size: 9.4, align: 'right', upper: false, ls: 0.1 });
+  }
+  // adımlar (u ilerledikçe aktif adım vurgulanır)
+  const actStep = clamp(Math.floor(prog(u, 0.06, 0.85) * 5), 0, 4);
+  const steps = ['1 · Toplama: gNMI/IPFIX/log akışı', '2 · Tespit: eşik + ML tabanlı anomali', '3 · Karar: etkilenen yolları hesapla', '4 · Eylem: SDN ile trafiği yedek yola al', '5 · Doğrulama: p99 düşer, SLO tutturulur'];
+  steps.forEach((s, i) => {
+    const y = R.y + 52 + i * 35;
+    const isOn = i === actStep;
+    D.text(ctx, s, R.x + 340, y, { size: 10.6, family: 'mono', weight: (isOn || i === 4) ? 600 : 500, color: isOn ? (i === 4 ? GR : CY) : i < actStep ? 'rgba(224,236,252,0.82)' : 'rgba(206,222,244,0.48)', maxWidth: R.w - 356 });
+  });
   D.text(ctx, 'Dijital ikiz: değişikliği canlı ağa uygulamadan önce sanal kopyada dene.', R.x + 22, R.y + R.h - 14, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.6)' });
 }
 
@@ -195,21 +217,24 @@ function scene3(E) {
   D.text(ctx, 'SUNUCU', cx2, L.y + 62, { size: 11.5, family: 'mono', weight: 600, color: GR, align: 'center' });
   D.line(ctx, cx1, L.y + 78, cx1, L.y + 350, { color: withAlpha(CY, 0.4), lw: 2 }); D.line(ctx, cx2, L.y + 78, cx2, L.y + 350, { color: withAlpha(GR, 0.4), lw: 2 });
   const msgs = [
-    { f: 0, y: 100, l: 'ClientHello · desteklenen şifreler · X25519 anahtar paylaşımı', c: CY },
-    { f: 1, y: 138, l: 'ServerHello · anahtar paylaşımı · Certificate · CertificateVerify · Finished', c: GR },
-    { f: 0, y: 176, l: '[Finished] + şifreli uygulama verisi →', c: CY },
-    { f: 1, y: 210, l: '← şifreli yanıt (AEAD)', c: GR },
+    { f: 0, y: 122, l: 'ClientHello · şifreler · X25519 anahtar paylaşımı', c: CY },
+    { f: 1, y: 184, l: 'ServerHello · anahtar · Certificate · Verify · Finished', c: GR },
+    { f: 0, y: 246, l: '[Finished] + şifreli uygulama verisi →', c: CY },
+    { f: 1, y: 306, l: '← şifreli yanıt (AEAD)', c: GR },
   ];
-  msgs.forEach((m) => {
-    const x1 = m.f === 0 ? cx1 : cx2, x2 = m.f === 0 ? cx2 : cx1, yy = L.y + m.y;
-    D.arrow(ctx, x1 + 6, yy, x2 - 6, yy, { color: m.c, lw: 2.2, head: 8 });
-    const mx = (x1 + x2) / 2;
-    D.tag(ctx, mx, yy - 1, m.l, { color: m.c, bg: 'rgba(8,13,24,0.94)', border: withAlpha(m.c, 0.34), size: 10.4, align: 'center', upper: false, ls: 0.15, padX: 9, padY: 5 });
-    D.glowDot(ctx, lerp(x1, x2, mod(t * 0.4 + m.y * 0.01, 1)), yy, 3.4, m.c, 8, 0.85);
+  msgs.forEach((m, i) => {
+    const dir = m.f === 0 ? 1 : -1;
+    const x1 = (m.f === 0 ? cx1 : cx2) + 8 * dir;
+    const x2 = (m.f === 0 ? cx2 : cx1) - 8 * dir;
+    const yy = L.y + m.y;
+    D.arrow(ctx, x1, yy, x2, yy, { color: m.c, lw: 2.3, head: 8 });
+    const mx = (cx1 + cx2) / 2;
+    D.tag(ctx, mx, yy - 22, m.l, { color: m.c, bg: 'rgba(8,13,24,0.94)', border: withAlpha(m.c, 0.34), size: 10.2, align: 'center', upper: false, ls: 0.12, padX: 9, padY: 4 });
+    D.glowDot(ctx, lerp(x1, x2, mod(t * 0.42 + i * 0.24, 1)), yy, 3.8, m.c, 10, 0.92);
   });
   // anahtar türetimi kutusu
   D.panel(ctx, L.x + 22, L.y + 360, L.w - 44, 70, { fill: 'rgba(8,13,24,0.72)', stroke: withAlpha(CY, 0.24), r: 13 });
-  D.text(ctx, 'ECDHE (X25519) + sunucu anahtarı → HKDF → oturum anahtarları (istemci/sunucu yönü ayrı)', L.x + 40, L.y + 388, { size: 12, family: 'mono', weight: 600, color: '#e3f6fd' });
+  D.text(ctx, 'ECDHE (X25519 geçici anahtarlar) → HKDF → oturum anahtarları (yöne ayrı)', L.x + 40, L.y + 388, { size: 12, family: 'mono', weight: 600, color: '#e3f6fd' });
   D.text(ctx, 'Geçici anahtarlar oturum sonunda silinir → ileri gizlilik. Sunucu özel anahtarı sonradan çalınsa bile eski trafik çözülemez.', L.x + 40, L.y + 412, { size: 11.5, family: 'body', color: 'rgba(212,227,246,0.6)' });
   // PKI zinciri
   D.text(ctx, 'PKI — SERTİFİKA ZİNCİRİ', L.x + 24, L.y + 456, { size: 10.2, family: 'mono', weight: 600, color: AM, ls: 0.9 });
@@ -227,45 +252,45 @@ function scene3(E) {
   const R = { x: 864, y: 214, w: 692, h: 546 };
   D.panel(ctx, R.x, R.y, R.w, R.h, { fill: 'rgba(5,10,20,0.56)', stroke: withAlpha(VI, 0.24), r: 20 });
   D.text(ctx, 'KUANTUM TEHDİDİ VE KUANTUM SONRASI KRİPTOGRAFİ (PQC)', R.x + 22, R.y + 28, { size: 10.4, family: 'mono', weight: 600, color: VI, ls: 0.85 });
-  // sol: kuantum ışını kırmızı kilit
-  const qx = R.x + 128, qy = R.y + 118;
-  // kuantum kapısı / küre
+  // 3 görsel eşit dağıtılmış: Shor (sol) → kırılan RSA/ECC kilit (orta) → kafes kalkanı (sağ)
+  const qx = R.x + 114, qy = R.y + 106;
   ctx.save(); ctx.strokeStyle = withAlpha(VI, 0.7); ctx.lineWidth = 2.2; ctx.shadowColor = VI; ctx.shadowBlur = 12;
-  D.circle(ctx, qx, qy, 30, { fill: 'rgba(167,139,250,0.1)', stroke: withAlpha(VI, 0.7), lw: 2.2 });
-  ctx.beginPath(); ctx.ellipse(qx, qy, 46, 16, 0.5, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(qx, qy, 46, 16, -0.5, 0, TAU); ctx.stroke(); ctx.restore();
-  D.text(ctx, 'Shor', qx, qy + 50, { size: 11.5, family: 'mono', weight: 600, color: VI, align: 'center' });
-  // ışın
-  D.arrow(ctx, qx + 50, qy, R.x + 250, R.y + 110, { color: withAlpha(RED, 0.88 - 0.3 * Math.sin(t * 4) * 0.5), lw: 3.4, head: 11, dash: [8, 5] });
-  D.tag(ctx, R.x + 204, R.y + 84, 'RSA / ECC kırılır', { color: '#ffc1c8', bg: 'rgba(34,8,14,0.9)', border: withAlpha(RED, 0.34), size: 10.4, align: 'center', upper: false, ls: 0.15 });
-  // eski kilit
-  D.roundRect(ctx, R.x + 278, R.y + 92, 46, 36, 7); ctx.fillStyle = 'rgba(251,113,133,0.16)'; ctx.fill(); ctx.strokeStyle = RED; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.save(); ctx.strokeStyle = RED; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(R.x + 301, R.y + 92, 12, Math.PI, 0); ctx.stroke(); ctx.restore();
-  D.line(ctx, R.x + 288, R.y + 104, R.x + 314, R.y + 118, { color: RED, lw: 2.4 }); D.line(ctx, R.x + 314, R.y + 104, R.x + 288, R.y + 118, { color: RED, lw: 2.4 });
-  // kafes kalkanı
-  const lx = R.x + 416, ly = R.y + 120;
+  D.circle(ctx, qx, qy, 28, { fill: 'rgba(167,139,250,0.1)', stroke: withAlpha(VI, 0.7), lw: 2.2 });
+  ctx.beginPath(); ctx.ellipse(qx, qy, 44, 15, 0.5, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(qx, qy, 44, 15, -0.5, 0, TAU); ctx.stroke(); ctx.restore();
+  D.text(ctx, 'Shor', qx, qy + 46, { size: 11.5, family: 'mono', weight: 600, color: VI, align: 'center' });
+  // ışın + kırılan kilit (ortada)
+  const lockX = R.x + 346, lockY = R.y + 106;
+  D.arrow(ctx, qx + 48, qy, lockX - 32, lockY, { color: withAlpha(RED, 0.88 - 0.3 * Math.sin(t * 4) * 0.5), lw: 3.2, head: 10, dash: [8, 5] });
+  D.tag(ctx, (qx + lockX) / 2 + 8, qy - 30, 'RSA / ECC kırılır', { color: '#ffc1c8', bg: 'rgba(34,8,14,0.9)', border: withAlpha(RED, 0.34), size: 10.2, align: 'center', upper: false, ls: 0.12 });
+  D.roundRect(ctx, lockX - 23, lockY - 14, 46, 36, 7); ctx.fillStyle = 'rgba(251,113,133,0.16)'; ctx.fill(); ctx.strokeStyle = RED; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.save(); ctx.strokeStyle = RED; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(lockX, lockY - 14, 12, Math.PI, 0); ctx.stroke(); ctx.restore();
+  D.line(ctx, lockX - 12, lockY - 2, lockX + 12, lockY + 12, { color: RED, lw: 2.4 }); D.line(ctx, lockX + 12, lockY - 2, lockX - 12, lockY + 12, { color: RED, lw: 2.4 });
+  D.text(ctx, 'klasik PKI', lockX, lockY + 46, { size: 10.2, family: 'mono', color: 'rgba(255,193,200,0.76)', align: 'center' });
+  // kafes kalkanı (sağda)
+  const lx = R.x + 560, ly = R.y + 106;
   ctx.save(); ctx.strokeStyle = withAlpha(GR, 0.75); ctx.lineWidth = 2;
-  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
-    const px = lx + i * 14 + j * 7, py = ly + j * 12 - i * 2;
-    if (Math.hypot(px - lx, py - ly) > 62) continue;
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+    const px = lx + i * 14 + j * 6, py = ly + j * 11 - i * 2;
+    if (Math.hypot(px - lx, py - ly) > 52) continue;
     D.line(ctx, px, py, px + 14, py - 2, { color: withAlpha(GR, 0.3), lw: 1 });
-    D.circle(ctx, px, py, 2, { fill: withAlpha(GR, 0.8) });
+    D.circle(ctx, px, py, 2, { fill: withAlpha(GR, 0.85) });
   }
   ctx.restore();
-  D.text(ctx, 'kafes (lattice)', lx, ly + 76, { size: 10.4, family: 'mono', weight: 600, color: GR, align: 'center' });
-  D.tag(ctx, lx, R.y + 222, 'FIPS 203 ML-KEM · 204 ML-DSA · 205 SLH-DSA', { color: '#c8f7dd', bg: 'rgba(8,22,15,0.9)', border: withAlpha(GR, 0.34), size: 10.2, align: 'center', upper: false, ls: 0.1 });
-  D.text(ctx, 'Klasik bilgisayarlarda çalışır; “şimdi kaydet, sonra çöz” saldırısına karşı hibrit anahtar değişimi (X25519 + ML-KEM-768).', R.x + 22, R.y + 244, { size: 11.5, family: 'body', color: 'rgba(222,236,252,0.76)' });
+  D.text(ctx, 'kafes (lattice)', lx, ly + 64, { size: 10.4, family: 'mono', weight: 600, color: GR, align: 'center' });
+  D.tag(ctx, R.x + R.w / 2, R.y + 196, 'FIPS 203 ML-KEM · FIPS 204 ML-DSA · FIPS 205 SLH-DSA', { color: '#c8f7dd', bg: 'rgba(8,22,15,0.9)', border: withAlpha(GR, 0.34), size: 10.2, align: 'center', upper: false, ls: 0.1 });
+  D.paragraph(ctx, 'Klasik bilgisayarlarda çalışır; “şimdi kaydet, sonra çöz” saldırısına karşı hibrit anahtar değişimi (X25519 + ML-KEM-768).', R.x + 22, R.y + 222, R.w - 44, { size: 11.4, color: 'rgba(222,236,252,0.78)', lh: 1.4, maxLines: 2 });
   // karşılaştırma kartları
   const cmp = [
     ['TEHDİT', 'Shor algoritması', 'Yeterince büyük, hatasız kuantum bilgisayar RSA ve ECC’yi polinom zamanda çözer. “Harvest now, decrypt later”.', RED],
-    ['ÇÖZÜM: PQC', 'NIST FIPS 203/204/205', 'Kafes ve özet tabanlı algoritmalar; yazılım güncellemesiyle mevcut donanımda çalışır. ML-KEM anahtar kapsülleme, ML-DSA imza.', GR],
+    ['ÇÖZÜM: PQC', 'NIST FIPS 203/204/205', 'Kafes ve özet tabanlı algoritmalar; yazılım güncellemesiyle mevcut donanımda çalışır. ML-KEM anahtar, ML-DSA imza.', GR],
     ['QKD AYRI BİR ŞEY', 'Fiziksel anahtar dağıtımı', 'Tek foton kuantum durumları; dinleyen bozar. Mesafe, tekrarlayıcı ve cihaz güveni sınırları var; PQC’nin yerine geçmez.', VI],
   ];
   cmp.forEach(([k, v, s, c], i) => {
-    const x = R.x + 22 + (i % 2) * 328, y = R.y + 268 + Math.floor(i / 2) * 128, w = (i === 2) ? 656 : 316, h = 116;
+    const x = R.x + 22 + (i % 2) * 328, y = R.y + 266 + Math.floor(i / 2) * 130, w = (i === 2) ? 656 : 316, h = i === 2 ? 106 : 120;
     D.panel(ctx, x, y, w, h, { fill: D.mix('#081019', c, 0.06), stroke: withAlpha(c, 0.26), r: 13 });
-    D.text(ctx, k, x + 14, y + 24, { size: 10.2, family: 'mono', weight: 600, color: c, ls: 0.8 });
-    D.text(ctx, v, x + 14, y + 46, { size: 15, family: 'display', weight: 600, color: '#f4f8fd' });
-    D.paragraph(ctx, s, x + 14, y + 68, w - 28, { size: 11.8, weight: 500, color: 'rgba(212,227,246,0.66)', lh: 1.48, maxLines: 3 });
+    D.text(ctx, k, x + 14, y + 22, { size: 10, family: 'mono', weight: 600, color: c, ls: 0.8 });
+    D.text(ctx, v, x + 14, y + 43, { size: 14.5, family: 'display', weight: 600, color: '#f4f8fd' });
+    D.paragraph(ctx, s, x + 14, y + 63, w - 28, { size: 11.2, weight: 500, color: 'rgba(212,227,246,0.66)', lh: 1.4, maxLines: i === 2 ? 2 : 4 });
   });
   D.text(ctx, 'TLS 1.3’te hibrit anahtar değişimi bugün devrede; QKD ise niş ve deneysel bir tamamlayıcıdır.', R.x + 22, R.y + R.h - 14, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.6)' });
 }
@@ -302,17 +327,26 @@ function scene4(E) {
   const M = { x: 556, y: 214, w: 492, h: 546 };
   D.panel(ctx, M.x, M.y, M.w, M.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'EMC / EMI — YAYMAMALI VE BAĞIŞIK OLMALI', M.x + 22, M.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 0.95 });
-  // yayılan gürültü görseli
+  // yayılan gürültü görseli (sürekli iletken: ferrit ve ekran sonrası kırmızı → amber → yeşil!)
   const cy2 = M.y + 128;
-  D.line(ctx, M.x + 30, cy2, M.x + 200, cy2, { color: withAlpha(RED, 0.7), lw: 3 });
-  for (let k = 0; k < 4; k++) { ctx.save(); ctx.globalAlpha = 0.55 - k * 0.11; ctx.strokeStyle = RED; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(M.x + 70, cy2, 12 + k * 8 + mod(t * 12, 9), -0.9, 0.9); ctx.stroke(); ctx.restore(); }
-  D.text(ctx, 'filtresiz: yayılan gürültü', M.x + 112, cy2 - 54, { size: 10.5, family: 'mono', weight: 600, color: '#ffb1ba', align: 'center' });
+  D.line(ctx, M.x + 30, cy2, M.x + 216, cy2, { color: withAlpha(RED, 0.78), lw: 3 });
+  D.line(ctx, M.x + 240, cy2, M.x + 260, cy2, { color: withAlpha(AM, 0.82), lw: 3 });
+  D.line(ctx, M.x + 350, cy2, M.x + 448, cy2, { color: withAlpha(GR, 0.86), lw: 3 });
+  for (let k = 0; k < 4; k++) { ctx.save(); ctx.globalAlpha = 0.55 - k * 0.11; ctx.strokeStyle = RED; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(M.x + 100, cy2, 12 + k * 8 + mod(t * 12, 9), -0.9, 0.9); ctx.stroke(); ctx.restore(); }
+  D.text(ctx, 'filtresiz: yayılan gürültü', M.x + 114, cy2 - 54, { size: 10.5, family: 'mono', weight: 600, color: '#ffb1ba', align: 'center' });
   // ferrit + ekran
   D.roundRect(ctx, M.x + 216, cy2 - 13, 24, 26, 6); ctx.fillStyle = '#26344a'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+  D.text(ctx, 'ferrit', M.x + 228, cy2 + 28, { size: 9.2, family: 'mono', color: 'rgba(212,227,246,0.62)', align: 'center' });
   D.roundRect(ctx, M.x + 260, cy2 - 15, 90, 30, 6); ctx.fillStyle = 'rgba(74,222,128,0.16)'; ctx.fill(); ctx.strokeStyle = GR; ctx.lineWidth = 2; ctx.stroke();
   D.text(ctx, 'ekran', M.x + 305, cy2 + 1, { size: 10.5, family: 'mono', weight: 600, color: GR, align: 'center', baseline: 'middle' });
-  for (let k = 0; k < 2; k++) { ctx.save(); ctx.globalAlpha = 0.35 - k * 0.12; ctx.strokeStyle = GR; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(M.x + 380, cy2, 12 + k * 10, -0.6, 0.6); ctx.stroke(); ctx.restore(); }
-  D.text(ctx, 'filtreli: temiz', M.x + 384, cy2 - 40, { size: 10.5, family: 'mono', weight: 600, color: GR, align: 'center' });
+  // akan sinyal darbeleri
+  for (let k = 0; k < 3; k++) {
+    const s = mod(t * 0.5 + k / 3, 1);
+    const px = lerp(M.x + 34, M.x + 444, s);
+    const col = px < M.x + 216 ? RED : px < M.x + 260 ? AM : GR;
+    D.glowDot(ctx, px, cy2, 3.2, col, 8, 0.9);
+  }
+  D.text(ctx, 'filtreli: temiz', M.x + 402, cy2 - 34, { size: 10.5, family: 'mono', weight: 600, color: GR, align: 'center' });
   // spektrum maskesi grafiği
   const gx = M.x + 34, gy = M.y + 176, gw = M.w - 68, gh = 132;
   D.panel(ctx, gx, gy, gw, gh, { fill: 'rgba(4,8,15,0.64)', stroke: 'rgba(255,255,255,0.075)', r: 12 });
@@ -355,16 +389,17 @@ function scene4(E) {
   // PUE
   D.text(ctx, 'VERİ MERKEZİ PUE = P_tesis / P_BT', R.x + 24, R.y + 244, { size: 11.4, family: 'mono', weight: 600, color: CY });
   const pueBars = [['2024 ort.', 1.56, 'rgba(212,227,246,0.5)'], ['2026 ort.', 1.52, AM], ['hiper ölçek', 1.20, GR]];
+  const trackW = R.w - 210;
   pueBars.forEach(([n, v, c], i) => {
-    const y = R.y + 262 + i * 32, bw = ((v - 1) / 0.6) * (R.w - 180);
+    const y = R.y + 262 + i * 32, bw = ((v - 1) / 0.6) * trackW;
     D.text(ctx, n, R.x + 24, y + 12, { size: 10.8, family: 'mono', color: 'rgba(226,238,252,0.78)' });
-    D.roundRect(ctx, R.x + 132, y, R.w - 210, 14, 7); ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
-    D.roundRect(ctx, R.x + 132, y, Math.max(4, Math.min(R.w - 210, bw)), 14, 7); ctx.fillStyle = c; ctx.fill();
+    D.roundRect(ctx, R.x + 132, y, trackW, 14, 7); ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+    D.roundRect(ctx, R.x + 132, y, Math.max(4, Math.min(trackW, bw)), 14, 7); ctx.fillStyle = c; ctx.fill();
     D.text(ctx, fmt(v, 2), R.x + R.w - 24, y + 12, { size: 12, family: 'mono', weight: 600, color: c, align: 'right' });
   });
   // formüller ve çıkarımlar
   D.panel(ctx, R.x + 22, R.y + 372, R.w - 44, 62, { fill: 'rgba(8,13,24,0.72)', stroke: withAlpha(GR, 0.24), r: 12 });
-  D.text(ctx, 'E_b = P / R  [J/bit]   ·   CUE = gCO₂e / kWh', R.x + 40, R.y + 400, { size: 14.5, family: 'mono', weight: 600, color: '#e9fdf1' });
+  D.text(ctx, 'E_b = P / R [J/bit]  ·  CUE = kgCO₂e / kWh_BT', R.x + 36, R.y + 400, { size: 13.4, family: 'mono', weight: 600, color: '#e9fdf1', maxWidth: R.w - 72 });
   D.text(ctx, 'PUE 1,0 = ideal; soğutma, kayıplar ve aydınlatma ek yüktür.', R.x + 40, R.y + 421, { size: 10.8, family: 'body', color: 'rgba(212,227,246,0.6)' });
   const tips = ['RAN, mobil şebeke enerjisinin büyük kısmını (~%70–80) tüketir.', '3GPP uyku modları: boş taşıyıcıları kapat, antenleri uyut.', 'Sıvı soğutma + yenilenebilir elektrik → PUE ve CUE düşer.', 'Kablosuzda µJ/bit, fiberde pJ/bit: mimari seçimi enerjiyi belirler.'];
   tips.forEach((tp, i) => D.text(ctx, '• ' + tp, R.x + 24, R.y + 458 + i * 22, { size: 11.3, family: 'body', color: 'rgba(212,227,246,0.64)' }));

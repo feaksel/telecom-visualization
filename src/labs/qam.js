@@ -10,8 +10,10 @@ function qfunc(x) {
   return x >= 0 ? 0.5 * erfc : 1 - 0.5 * erfc;
 }
 function serTheoretical(M, esn0Db) {
-  const k = Math.log2(M), esn0 = Math.pow(10, esn0Db / 10);
-  return 4 * (1 - 1 / Math.sqrt(M)) * qfunc(Math.sqrt((3 * esn0) / (M - 1)));
+  // Tam kare M-QAM SER: P_s = 1 - (1 - P_√M)², P_√M = 2(1 - 1/√M)·Q(√(3·Es/((M-1)N₀)))
+  const esn0 = Math.pow(10, esn0Db / 10);
+  const p1 = 2 * (1 - 1 / Math.sqrt(M)) * qfunc(Math.sqrt((3 * esn0) / (M - 1)));
+  return D.clamp(1 - (1 - p1) * (1 - p1), 0, 1);
 }
 function berTheoretical(M, ebn0Db) {
   const k = Math.log2(M), esn0Db = ebn0Db + 10 * Math.log10(k);
@@ -80,7 +82,7 @@ export function render(root, meta) {
     D.text(ctx, `${m.name} · ${M} nokta · Gray eşleme`, L.x + 20, L.y + 52, { size: 16, family: 'display', weight: 600, color: '#f4f8fd' });
     // Kare alan
     const px = L.x + 26, py = L.y + 68, ps = 386, cx = px + ps / 2, cy = py + ps / 2;
-    const span = 1.62, sc = (ps / 2 - 14) / span;
+    const span = M === 256 ? 1.82 : 1.64, sc = (ps / 2 - 14) / span;
     const mx = (v) => cx + v * sc, my = (v) => cy - v * sc;
     D.panel(ctx, px, py, ps, ps, { fill: 'rgba(3,7,14,0.62)', stroke: 'rgba(255,255,255,0.08)', r: 14 });
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
@@ -195,46 +197,52 @@ export function render(root, meta) {
     [0, 12, 24, 36].forEach((db) => D.text(ctx, `${db}`, bx(db), gy1 + 18, { size: 10.2, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'center' }));
     [-1, -2, -3, -4, -5, -6, -7].forEach((e) => { const yy = gy1 - ((e - logMin) / (logMax - logMin)) * gh; D.text(ctx, `1e${e}`, gx0 - 8, yy, { size: 9.6, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right', baseline: 'middle' }); });
     D.text(ctx, 'Eb/N₀ (dB)', (gx0 + gx1) / 2, gy1 + 34, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'center' });
-    // Eğriler
+    // Eğriler (10⁻⁷ tabanının altına indiğinde kesilir — yapay düz çizgi oluşmaz)
     const curveColors = { 4: '#6ee7a8', 16: '#55d6e8', 64: '#fbbf24', 256: '#ff7a6b' };
     const MList = [4, 16, 64, 256];
-    // Seçili olmayanlar önce
+    ctx.save(); ctx.beginPath(); ctx.rect(gx0, gy0, gw, gh); ctx.clip();
     [...MList].sort((a, b) => (a === M ? 1 : b === M ? -1 : 0)).forEach((Mi) => {
       const active = Mi === M;
-      const pts = [];
-      for (let db = 0; db <= 36; db += 0.25) {
-        const v = berTheoretical(Mi, db);
-        pts.push([db, by(v)]);
-      }
       ctx.save();
       ctx.globalAlpha = active ? 1 : 0.34;
       ctx.strokeStyle = curveColors[Mi]; ctx.lineWidth = active ? 2.8 : 1.5; ctx.lineJoin = 'round';
       if (active) { ctx.shadowColor = curveColors[Mi]; ctx.shadowBlur = 12; }
       ctx.beginPath();
       let started = false;
-      for (const [db, yy] of pts) {
-        const yC = Math.max(gy0, Math.min(gy1, yy));
-        if (!started) { ctx.moveTo(bx(db), yC); started = true; } else ctx.lineTo(bx(db), yC);
+      for (let db = 0; db <= 36; db += 0.2) {
+        const v = berTheoretical(Mi, db);
+        if (v < 1e-8) break;
+        const lv = Math.log10(Math.max(1e-12, v));
+        const yy = gy1 - ((lv - logMin) / (logMax - logMin)) * gh;
+        if (!started) { ctx.moveTo(bx(db), yy); started = true; } else ctx.lineTo(bx(db), yy);
       }
       ctx.stroke(); ctx.restore();
-      // Efsane
-      const li = MList.indexOf(Mi);
+    });
+    ctx.restore();
+    // Efsane
+    MList.forEach((Mi, li) => {
+      const active = Mi === M;
       const lx = gx1 + 14, lyy = gy0 + 10 + li * 25;
       D.line(ctx, lx, lyy, lx + 16, lyy, { color: curveColors[Mi], lw: active ? 3 : 1.6, alpha: active ? 1 : 0.5 });
       D.text(ctx, MODS[Mi].name, lx + 21, lyy + 1, { size: 10.6, family: 'mono', weight: active ? 600 : 500, color: active ? '#f4f8fd' : 'rgba(212,226,246,0.5)', baseline: 'middle' });
     });
     // Çalışma noktası (mevcut Eb/N0 ve BER)
-    const curX = bx(D.clamp(ebn0Db, ebMin, ebMax)), curY = Math.max(gy0, by(ber));
     if (ebn0Db >= ebMin && ebn0Db <= ebMax) {
+      const curX = bx(ebn0Db);
       D.line(ctx, curX, gy0, curX, gy1, { color: 'rgba(255,255,255,0.25)', lw: 1.2, dash: [3, 5] });
-      D.line(ctx, gx0, curY, curX, curY, { color: 'rgba(255,255,255,0.2)', lw: 1.2, dash: [3, 5] });
-      D.glowDot(ctx, curX, curY, 5, '#fff', 16, 1);
+      if (ber >= 1e-7) {
+        const curY = D.clamp(by(ber), gy0, gy1);
+        D.line(ctx, gx0, curY, curX, curY, { color: 'rgba(255,255,255,0.2)', lw: 1.2, dash: [3, 5] });
+        D.glowDot(ctx, curX, curY, 5, '#fff', 16, 1);
+      } else {
+        D.tag(ctx, D.clamp(curX, gx0 + 42, gx1 - 42), gy1 - 14, '↓ < 10⁻⁷', { color: green, bg: 'rgba(8,22,15,0.92)', border: D.withAlpha(green, 0.4), size: 9.8, align: 'center', upper: false });
+      }
     }
     // ================= SAĞ ALT: FORMÜL & DİNAMİK YORUM =================
     const RB = { x: 740, y: 338, w: 516, h: 162 };
     D.panel(ctx, RB.x, RB.y, RB.w, RB.h, { fill: 'rgba(5,10,20,0.64)', stroke: 'rgba(255,255,255,0.09)', r: 18 });
-    D.text(ctx, 'M-QAM HATA YAKLAŞIMI (AWGN)', RB.x + 18, RB.y + 25, { size: 10.8, family: 'mono', weight: 600, color: accent, ls: 1.2 });
-    D.text(ctx, 'P_s ≈ 4(1 − 1/√M) · Q( √(3·Es / ((M−1)·N₀)) )', RB.x + 18, RB.y + 54, { size: 16.5, family: 'mono', weight: 500, color: '#f4f8fd' });
+    D.text(ctx, 'M-QAM HATA OLASILIĞI (AWGN, KARE DİZİ)', RB.x + 18, RB.y + 25, { size: 10.8, family: 'mono', weight: 600, color: accent, ls: 1.2 });
+    D.text(ctx, 'P_s = 1 − (1 − P_√M)²  ≈  4(1 − 1/√M)·Q(√(3·Es/((M−1)N₀)))', RB.x + 18, RB.y + 54, { size: 13.6, family: 'mono', weight: 500, color: '#f4f8fd', maxWidth: RB.w - 36 });
     D.text(ctx, 'P_b ≈ P_s / log₂M  ·  Gray: komşu noktalar arasında 1 bit fark', RB.x + 18, RB.y + 78, { size: 11.4, family: 'mono', color: 'rgba(212,226,246,0.6)' });
     const warn = ser > 0.02;
     D.text(ctx, warn ? '⚠ Bu Es/N₀’da bulut karar sınırlarını aşıyor: kademeyi düşürün.' : '✓ Bulut karar bölgelerinin içinde: bu kademe güvenilir.', RB.x + 18, RB.y + 104, { size: 13.2, family: 'body', weight: 600, color: warn ? '#ff9d91' : green, maxWidth: RB.w - 36 });

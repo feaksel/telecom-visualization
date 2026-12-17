@@ -86,7 +86,7 @@ export function render(root, meta) {
     const gg = ctx.createLinearGradient(gx, 0, gx + gw, 0); gg.addColorStop(0, accent); gg.addColorStop(1, '#e9d5ff');
     D.roundRect(ctx, gx, gy, Math.max(4, gw * (H / 2)), 10, 5); ctx.fillStyle = gg; ctx.fill(); ctx.restore();
     D.circle(ctx, gx + gw * (H / 2), gy + 5, 6, { fill: '#fff', stroke: accent, lw: 2.5 });
-    D.text(ctx, empty ? '⚠ Tüm ağırlıklar 0 — en az bir sembole ağırlık verin' : '%' + fmtNum((H / 2) * 100, 0) + ' kapasite', gx, gy + 25, { size: 11.5, family: 'mono', color: empty ? '#fbbf24' : 'rgba(214,228,246,0.56)' });
+    D.text(ctx, empty ? '⚠ Tüm ağırlıklar 0 — en az bir sembole ağırlık verin' : '%' + fmtNum((H / 2) * 100, 0) + ' azami entropi', gx, gy + 25, { size: 11.5, family: 'mono', color: empty ? '#fbbf24' : 'rgba(214,228,246,0.56)' });
     D.text(ctx, 'Σw = ' + fmtNum(raw.reduce((a, b) => a + b, 0), 0), gx1, gy + 25, { size: 11.5, family: 'mono', color: 'rgba(214,228,246,0.46)', align: 'right' });
     // Sembol kartları
     const cardsX = L.x + 22, cardsY = L.y + 186, cardsW = L.w - 44, cardsH = 202, gap = 10;
@@ -144,9 +144,12 @@ export function render(root, meta) {
     D.line(ctx, mx, py1, mx, my, { color: 'rgba(255,255,255,0.3)', lw: 1.2, dash: [4, 5] });
     D.line(ctx, px0, my, mx, my, { color: 'rgba(255,255,255,0.3)', lw: 1.2, dash: [4, 5] });
     D.glowDot(ctx, mx, my, 6.2, '#fff', 20, 1);
-    const tipRight = mx > px1 - 150;
-    D.panel(ctx, tipRight ? mx - 152 : mx + 10, my - 34, 142, 28, { fill: 'rgba(8,13,24,0.92)', stroke: 'rgba(255,255,255,0.16)', r: 8 });
-    D.text(ctx, `SNR ${state.snr} dB → η ${fmtNum(eta, 2)}`, tipRight ? mx - 142 : mx + 20, my - 19, { size: 10.6, family: 'mono', weight: 600, color: '#f5f8fd', baseline: 'middle' });
+    const tipW = 166;
+    const tipLeft = mx > px1 - tipW - 14;
+    const tipX = tipLeft ? mx - tipW - 10 : mx + 10;
+    const tipY = D.clamp(my - 34, py0 + 4, py1 - 34);
+    D.panel(ctx, tipX, tipY, tipW, 28, { fill: 'rgba(8,13,24,0.92)', stroke: 'rgba(255,255,255,0.16)', r: 8 });
+    D.text(ctx, `SNR ${state.snr} dB → η ${fmtNum(eta, 2)}`, tipX + tipW / 2, tipY + 14.5, { size: 10.6, family: 'mono', weight: 600, color: '#f5f8fd', align: 'center', baseline: 'middle' });
     // Rejim notları (eğrinin üstündeki boş alanlara)
     D.text(ctx, 'düşük SNR: η ≈ SNR / ln 2', px0 + 8, py0 + 13, { size: 10.6, family: 'mono', color: 'rgba(206,222,244,0.58)' });
     D.text(ctx, 'yüksek SNR: her +3 dB ≈ +1 bit/s/Hz', px1 - 8, py1 - 12, { size: 10.6, family: 'mono', color: 'rgba(236,243,252,0.74)', align: 'right' });
@@ -158,7 +161,7 @@ export function render(root, meta) {
     D.paragraph(ctx, 'Bant genişliği B, C’yi doğrudan çarpar: B iki katına → kapasite iki katına. SNR ise logaritmik kazandırır; yüksek hızlarda güç pahalıdır. Formül bir sınırdır; kodlama ve modülasyon bu sınıra yaklaşmaya çalışır.', R.x + 24, R.y + 438, R.w - 48, { size: 12.6, weight: 500, color: 'rgba(210,225,244,0.66)', lh: 1.5, maxLines: 3 });
   }
 
-  let raf = 12; const t0 = performance.now();
+  let raf = 0; const t0 = performance.now();
   // Animasyon sadece çalışma noktası ve gradyanlar için hafif; yine de sürekli çiz
   const loop = (now) => { draw((now - t0) / 1000); raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);

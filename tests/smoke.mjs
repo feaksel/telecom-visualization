@@ -350,8 +350,29 @@ try {
     await app(page, () => window.__app.pause({ save: false, pulse: false }));
   }
 
-  // ---------------------------------------------------------------- 11. Konsol hataları
-  console.log('\n11) Konsol / sayfa hataları');
+  // ---------------------------------------------------------------- 11. Mobil ve tablet altyazı yerleşimi
+  console.log('\n11) Mobil ve tablet altyazı yerleşimi');
+  for (const [label, w, h] of [['Mobil dikey (390×844)', 390, 844], ['Mobil yatay (844×390)', 844, 390], ['Tablet dikey (768×1024)', 768, 1024]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await app(page, () => {
+      const A = window.__app;
+      A.loadScene(2, 1, { autoplay: false, announce: false });
+      A.pause({ save: false, pulse: false });
+      A.seek(A.state.duration * 0.55, { noSave: true });
+    });
+    await page.waitForTimeout(250);
+    const geom = await app(page, () => {
+      const sf = document.getElementById('stage-frame').getBoundingClientRect();
+      const cap = document.getElementById('captions').getBoundingClientRect();
+      const overlap = Math.max(0, Math.min(sf.bottom, cap.bottom) - Math.max(sf.top, cap.top));
+      return { overlap, capTop: cap.top, sfBottom: sf.bottom, capBottom: cap.bottom, vh: window.innerHeight };
+    });
+    ok(geom.overlap <= 0.5 && geom.capTop >= geom.sfBottom - 1 && geom.capBottom <= geom.vh + 1, `${label}: altyazı videonun üstüne binmez`, JSON.stringify(geom));
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // ---------------------------------------------------------------- 12. Konsol hataları
+  console.log('\n12) Konsol / sayfa hataları');
   const uniqErr = [...new Set(errors)];
   ok(uniqErr.length === 0, 'Test boyunca konsol veya sayfa hatası yok', uniqErr.slice(0, 3).join(' | '));
 } catch (err) {

@@ -3,7 +3,7 @@ export default {
   number: '03',
   label: 'ANALOG ÇAĞ',
   title: 'Analog Çağ',
-  subtitle: 'Telgraf tellerinden telefondan taşıyıcı dalgalara: sesi ve mesajı elektriğe, sonra havaya bindirmek.',
+  subtitle: 'Telgraf tellerinden telefona ve taşıyıcı dalgalara: sesi ve mesajı elektriğe, sonra havaya bindirmek.',
   accent: '#e9a76b',
   accent2: '#f5d59a',
   lab: 'modulation',

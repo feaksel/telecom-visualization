@@ -16,45 +16,47 @@ function scene1(E) {
   D.panel(ctx, A.x, A.y, A.w, A.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'A · DÜZ ÇİFT (TEK UÇLU): GÜRÜLTÜ SİNYALE BİNER', A.x + 20, A.y + 28, { size: 10.6, family: 'mono', weight: 600, color: RED, ls: 1.0 });
   const wy = A.y + 102;
-  // gürültü kaynağı
-  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.5 - k * 0.13; ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(336, wy, 18 + k * 12 + mod(t * 16 + k * 8, 12), -0.9, 0.9); ctx.stroke(); ctx.restore(); }
-  D.text(ctx, 'gürültü kaynağı', 336, A.y + 52, { size: 10.2, family: 'mono', color: RED, align: 'center' });
+  // gürültü kaynağı (üstten kabloya doğru yayılan girişim dalgaları)
+  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.52 - k * 0.14; ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(336, A.y + 58, 12 + k * 10 + mod(t * 14 + k * 6, 10), 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke(); ctx.restore(); }
+  D.text(ctx, 'gürültü kaynağı', 336, A.y + 48, { size: 10.2, family: 'mono', color: RED, align: 'center' });
   D.line(ctx, A.x + 34, wy, A.x + 370, wy, { color: 'rgba(230,240,252,0.55)', lw: 2.4 });
   D.line(ctx, A.x + 34, wy + 36, A.x + 370, wy + 36, { color: 'rgba(230,240,252,0.22)', lw: 2 });
+  D.arrow(ctx, A.x + 380, wy + 12, A.x + 418, wy + 12, { color: 'rgba(255,255,255,0.42)', lw: 2, head: 7 });
   D.text(ctx, 'V+', A.x + 40, wy - 12, { size: 11, family: 'mono', weight: 600, color: AM });
   D.text(ctx, 'toprak', A.x + 40, wy + 54, { size: 10, family: 'mono', color: 'rgba(206,222,246,0.5)' });
   // sinyal + gürültü grafiği
   const gx0 = A.x + 430, gw = A.w - 470, gyc = A.y + 96;
   D.line(ctx, gx0, gyc, gx0 + gw, gyc, { color: 'rgba(255,255,255,0.1)', lw: 1.2 });
-  D.plot(ctx, (uu) => clamp(Math.sin(TAU * 4.2 * uu - t * 2.4) + 0.95 * noise(uu), -1.3, 1.3), { x: gx0, y: gyc, w: gw, amp: 34, color: RED, lw: 2.4, samples: 300, glow: 8 });
+  D.plot(ctx, (uu) => clamp(Math.sin(TAU * 4.2 * uu - t * 2.4) + 0.95 * noise(uu), -1.3, 1.3), { x: gx0, y: gyc, w: gw, amp: -34, color: RED, lw: 2.4, samples: 300, glow: 8 });
   D.text(ctx, 'alınan: sinyal + gürültü', gx0 + gw, A.y + A.h - 14, { size: 11.5, family: 'mono', weight: 600, color: '#ffb1a8', align: 'right' });
 
-  // B: burgulu çift + diferansiyel alıcı
+  // B: burgulu çift + diferansiyel alıcı (uçlar op-amp girişlerine tam bağlanır!)
   const B = { x: 44, y: 396, w: 900, h: 166 };
   D.panel(ctx, B.x, B.y, B.w, B.h, { fill: 'rgba(5,10,20,0.56)', stroke: withAlpha(GR, 0.24), r: 20 });
   D.text(ctx, 'B · BURGULU ÇİFT + DİFERANSİYEL ALICI: ORTAK MOD GÜRÜLTÜ SİLİNİR', B.x + 20, B.y + 28, { size: 10.6, family: 'mono', weight: 600, color: GR, ls: 0.9 });
   const by = B.y + 102, lx0 = B.x + 30, lx1 = B.x + 356;
-  // iki burgulu tel
+  // iki burgulu tel (6.25 tam tur → sağ uçta tam by - 13 ve by + 13'te biter!)
   for (let k = 0; k < 2; k++) {
-    D.plot(ctx, (uu) => Math.sin(uu * TAU * 6 + k * Math.PI), { x: lx0, y: by, w: lx1 - lx0, amp: 13, color: k === 0 ? AM : CY, lw: 2.6, samples: 220, glow: 5 });
+    D.plot(ctx, (uu) => Math.sin(uu * TAU * 6.25 + k * Math.PI), { x: lx0, y: by, w: lx1 - lx0, amp: -13, color: k === 0 ? AM : CY, lw: 2.6, samples: 220, glow: 5 });
   }
-  // gürültü oku iki tele de eşit
-  D.arrow(ctx, (lx0 + lx1) / 2, by - 36, (lx0 + lx1) / 2, by - 14, { color: RED, lw: 2.2, head: 7 });
-  D.arrow(ctx, (lx0 + lx1) / 2 + 5, by - 36, (lx0 + lx1) / 2 + 5, by + 14, { color: RED, lw: 2.2, head: 7 });
-  D.text(ctx, 'gürültü ikisine de eşit biner', (lx0 + lx1) / 2, B.y + 52, { size: 10.2, family: 'mono', weight: 600, color: RED, align: 'center' });
+  // gürültü okları (iki tele eşit ve ayrık)
+  const nMid = (lx0 + lx1) / 2;
+  D.arrow(ctx, nMid - 14, by - 36, nMid - 14, by - 14, { color: RED, lw: 2, head: 6.5 });
+  D.arrow(ctx, nMid + 14, by - 36, nMid + 14, by + 14, { color: RED, lw: 2, head: 6.5 });
+  D.text(ctx, 'gürültü ikisine de eşit biner', nMid, B.y + 52, { size: 10.2, family: 'mono', weight: 600, color: RED, align: 'center' });
   // diferansiyel yükselteç
   const dx = B.x + 384;
   ctx.save(); ctx.strokeStyle = CY; ctx.fillStyle = 'rgba(73,198,184,0.12)'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(dx, by - 30); ctx.lineTo(dx + 52, by); ctx.lineTo(dx, by + 30); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   D.text(ctx, '+', dx + 10, by - 8, { size: 14, family: 'mono', weight: 700, color: AM });
   D.text(ctx, '−', dx + 10, by + 20, { size: 15, family: 'mono', weight: 700, color: CY });
-  D.line(ctx, lx1, by - 6, dx, by - 12, { color: withAlpha(AM, 0.6), lw: 2 });
-  D.line(ctx, lx1, by + 6, dx, by + 14, { color: withAlpha(CY, 0.6), lw: 2 });
+  D.line(ctx, lx1, by - 13, dx, by - 13, { color: withAlpha(AM, 0.78), lw: 2.2 });
+  D.line(ctx, lx1, by + 13, dx, by + 13, { color: withAlpha(CY, 0.78), lw: 2.2 });
   D.arrow(ctx, dx + 54, by, dx + 76, by, { color: 'rgba(255,255,255,0.45)', lw: 2, head: 7 });
   // temiz çıkış
   const ox0 = B.x + 500, ow = B.w - 540, oyc = by;
   D.line(ctx, ox0, oyc, ox0 + ow, oyc, { color: 'rgba(255,255,255,0.1)', lw: 1.2 });
-  D.plot(ctx, (uu) => Math.sin(TAU * 4.2 * uu - t * 2.4), { x: ox0, y: oyc, w: ow, amp: 30, color: GR, lw: 2.8, samples: 240, glow: 10 });
+  D.plot(ctx, (uu) => Math.sin(TAU * 4.2 * uu - t * 2.4), { x: ox0, y: oyc, w: ow, amp: -30, color: GR, lw: 2.8, samples: 240, glow: 10 });
   D.tag(ctx, dx + 26, by - 52, 'V+ − V−', { color: '#c7f7e0', bg: 'rgba(110,231,168,0.1)', border: withAlpha(GR, 0.3), size: 11.5, upper: false, ls: 0.2, align: 'center' });
   D.text(ctx, 'temiz çıkış', ox0 + ow, B.y + B.h - 14, { size: 11.5, family: 'mono', weight: 600, color: GR, align: 'right' });
   D.text(ctx, 'Burgu: gürültü iki tele eşit ve aynı yönde kuple eder → ortak mod.', B.x + 20, B.y + B.h - 14, { size: 11.2, family: 'body', color: 'rgba(212,227,246,0.56)' });
@@ -110,7 +112,7 @@ function scene1(E) {
     ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = i === 2 ? 14 : 6; D.roundRect(ctx, bx0, y + 26, Math.max(8, w), 10, 5); ctx.fillStyle = c; ctx.fill(); ctx.restore();
     D.text(ctx, note, bx0, y + 56, { size: 11, family: 'mono', color: 'rgba(212,227,246,0.56)' });
   });
-  D.text(ctx, 'Kategori, çiftin bozulmadan taşıyabildiği frekans bandını (MHz) ve ekranlama kalitesini tanımlar.', R.x + 22, R.y + R.h - 16, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.58)' });
+  D.text(ctx, 'Kategori, çiftin taşıyabildiği frekans bandını (MHz) ve ekranlama kalitesini tanımlar.', R.x + 22, R.y + R.h - 16, { size: 11.6, family: 'body', color: 'rgba(212,227,246,0.58)', maxWidth: R.w - 44 });
 }
 
 // ---------- Sahne 2: Ethernet PHY Evrimi ----------
@@ -118,7 +120,7 @@ function scene2(E) {
   const { ctx, u, t, accent: a, accent2: b } = E;
   E.header("Ethernet PHY Evrimi: 10M'den 10G'ye", 'Aynı sekiz tel, her nesilde daha zeki bir analog haberleşme problemi: daha çok seviye, daha çok işlem gücü.');
   const phases = [
-    { y: '1990', n: '10BASE-T', pairs: '2 çift (ayrı yön)', sym: 'Manchester', baud: '10 MBd', bits: '1 bit/sembol', speed: '10 Mbit/s', col: 'rgba(212,227,246,0.6)', note: 'Basit, gürültüye dayanıklı; her bit iki yarıda zıt seviye.' },
+    { y: '1990', n: '10BASE-T', pairs: '2 çift (ayrı yön)', sym: 'Manchester', baud: '20 MBd (10 Mb/s)', bits: '1 bit/2 yarı-darbe', speed: '10 Mbit/s', col: 'rgba(212,227,246,0.6)', note: 'Basit, gürültüye dayanıklı; her bit iki yarıda zıt seviye (20 MBd hat hızı).' },
     { y: '1995', n: '100BASE-TX', pairs: '2 çift (ayrı yön)', sym: '4B5B + MLT-3', baud: '125 MBd', bits: '4B5B (4 bit → 5 bit)', speed: '100 Mbit/s', col: CY, note: 'MLT-3 üç seviye (−1, 0, +1); spektrumu 31,25 MHz’e indirir.' },
     { y: '1999', n: '1000BASE-T', pairs: '4 çift, çift yönlü', sym: 'PAM-5', baud: '125 MBd', bits: '2 bit/sembol/çift', speed: '1 Gbit/s', col: a, note: '5 seviyeden 1’i trellis kodu için; 4×125×2 = 1000 Mbit/s.' },
     { y: '2006', n: '10GBASE-T', pairs: '4 çift, çift yönlü', sym: 'PAM-16 + 128-DSQ + LDPC', baud: '800 MBd', bits: '3,125 bit/sembol/çift', speed: '10 Gbit/s', col: '#ff6ac1', note: 'Hat kodlama + LDPC sonrası bilgi oranı; DSP’li analog modem.' },
@@ -145,9 +147,11 @@ function scene2(E) {
     D.roundRect(ctx, x + 20, y + h - 28, Math.max(8, (w - 40) * (0.12 + 0.88 * frac)), 8, 4); ctx.fillStyle = p.col; ctx.fill();
     ctx.restore();
   });
-  // aktif not
-  D.panel(ctx, 44, 476, 900, 64, { fill: 'rgba(8,13,24,0.7)', stroke: withAlpha(phases[active].col, 0.26), r: 14 });
-  D.text(ctx, phases[active].note, 64, 514, { size: 15, family: 'body', weight: 500, color: 'rgba(228,239,252,0.86)' });
+  // aktif not + sağında aktif PHY özet rozeti (tam 1512 px genişlik — boşluk yok!)
+  D.panel(ctx, 44, 476, 1512, 64, { fill: 'rgba(8,13,24,0.74)', stroke: withAlpha(phases[active].col, 0.34), r: 14 });
+  D.tag(ctx, 64, 508, `${phases[active].n} · ${phases[active].sym}`, { color: '#07101a', bg: phases[active].col, size: 11.5, weight: 700, upper: false });
+  D.text(ctx, phases[active].note, 340, 513, { size: 14.8, family: 'body', weight: 500, color: 'rgba(228,239,252,0.88)' });
+  D.text(ctx, `${phases[active].speed}  ·  ${phases[active].pairs}`, 1534, 513, { size: 12.2, family: 'mono', weight: 600, color: phases[active].col, align: 'right' });
 
   // Alt sol: PAM seviyeleri
   const L = { x: 44, y: 556, w: 880, h: 204 };
@@ -241,9 +245,13 @@ function scene3(E) {
       ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 6;
       D.roundRect(ctx, bx, baseY - bh, bw, bh, 3); ctx.fillStyle = withAlpha(col, 0.78); ctx.fill(); ctx.restore();
       D.text(ctx, `${bitsN}`, bx + bw / 2, baseY - bh - 7, { size: 9.2, family: 'mono', weight: 600, color: col, align: 'center' });
-      // küçük QAM noktaları
-      const n = Math.sqrt(Math.pow(2, Math.min(6, bitsN)));
-      for (let a1 = 0; a1 < n; a1++) for (let a2 = 0; a2 < n; a2++) { D.circle(ctx, bx + bw * (a1 + 0.5) / n, baseY - bh * 0.42 + bw * (a2 + 0.5) / n * 0.6, 0.9, { fill: 'rgba(7,12,22,0.6)' }); }
+      // küçük QAM noktaları (tam sayı ızgara — çubuk sınırları içinde kalır!)
+      const cols = Math.min(4, Math.max(1, Math.ceil(bitsN / 2)));
+      const rows = Math.min(4, Math.max(1, Math.floor((bh - 8) / 6)));
+      const dotAreaH = Math.min(bh - 8, rows * 5.5);
+      for (let a1 = 0; a1 < cols; a1++) for (let a2 = 0; a2 < rows; a2++) {
+        D.circle(ctx, bx + bw * (a1 + 0.5) / cols, baseY - 4 - dotAreaH * (a2 + 0.5) / rows, 0.9, { fill: 'rgba(7,12,22,0.62)' });
+      }
     } else D.roundRect(ctx, bx, baseY - 5, bw, 5, 2.5), ctx.fillStyle = 'rgba(255,255,255,0.14)', ctx.fill();
   }
   // bant sınırları
@@ -253,7 +261,8 @@ function scene3(E) {
     D.text(ctx, lab, xx, topY - 14, { size: 10.2, family: 'mono', weight: 600, color: 'rgba(222,236,252,0.62)', align: 'center' });
   });
   D.text(ctx, 'frekans →', x1, baseY + 22, { size: 10.8, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
-  D.text(ctx, 'Kazanç (dB) ↓', x0 - 8, topY - 14, { size: 10.5, family: 'mono', color: '#ffb1a8' });
+  D.text(ctx, 'SNR / bit ↑', x0 - 8, topY - 14, { size: 10.5, family: 'mono', color: '#ffb1a8' });
+  D.text(ctx, 'kırmızı: düşen kanal kazancı', x1 - 4, topY + 28, { size: 9.8, family: 'mono', color: '#ffb1a8', align: 'right' });
   D.text(ctx, 'Yüksek frekans daha çok zayıflar → SNR düşer → az bit yüklenir; çok zayıf tonlar kapatılır. Kısa hat = yüksek hız.', L.x + 22, L.y + L.h - 12, { size: 11.8, family: 'body', color: 'rgba(212,227,246,0.58)' });
 
   // Sağ: DOCSIS ağı
@@ -270,13 +279,14 @@ function scene3(E) {
   D.circle(ctx, fnX, fnY, 22, { fill: D.mix('#081019', a, 0.25), stroke: a, lw: 2.4 });
   D.text(ctx, 'Fiber', fnX, fnY + 36, { size: 10.5, family: 'mono', weight: 600, color: a, align: 'center' });
   D.text(ctx, 'düğüm', fnX, fnY + 51, { size: 10.2, family: 'mono', color: 'rgba(212,227,246,0.56)', align: 'center' });
-  // koaksiyel ağaç
+  // koaksiyel ağaç (dikey gövde tam dallara oturur, paketler evlere kadar dallanır!)
   const treeX = R.x + 410, homes = [[R.x + 520, R.y + 74], [R.x + 534, R.y + 152], [R.x + 510, R.y + 232]];
   D.line(ctx, fnX + 24, fnY, treeX, fnY, { color: a, lw: 3.2 });
-  D.line(ctx, treeX, R.y + 56, treeX, R.y + 254, { color: a, lw: 3 });
-  homes.forEach(([hx, hy]) => {
+  D.line(ctx, treeX, homes[0][1], treeX, homes[2][1], { color: a, lw: 3 });
+  homes.forEach(([hx, hy], hi) => {
     D.line(ctx, treeX, hy, hx - 14, hy, { color: a, lw: 2.2 });
-    // splitter
+    const sb = mod(t * 0.75 + hi * 0.33, 1);
+    D.glowDot(ctx, lerp(treeX, hx - 14, sb), hy, 2.8, AM, 8, 0.85 * Math.min(1, sb * 6, (1 - sb) * 6));
     D.circle(ctx, treeX, hy, 5, { fill: a });
     D.roundRect(ctx, hx - 12, hy - 14, 28, 28, 5); ctx.fillStyle = 'rgba(8,13,24,0.9)'; ctx.fill(); ctx.strokeStyle = a; ctx.lineWidth = 2; ctx.stroke();
     D.text(ctx, '⌂', hx + 2, hy + 1, { size: 15, color: '#ffd6aa', align: 'center', baseline: 'middle' });
@@ -290,7 +300,7 @@ function scene3(E) {
     const on = i < 15, col = [CY, VI, GR, AM][i % 4];
     D.roundRect(ctx, dx0 + i * (dw / 24) + 1.5, dy, dw / 24 - 3, 22, 3); ctx.fillStyle = on ? withAlpha(col, 0.6) : 'rgba(255,255,255,0.06)'; ctx.fill();
   }
-  D.text(ctx, 'paylaşımlı koaksiyel: komşu yoğunluğu ve saat zirvesi hızı etkiler.', R.x + 22, R.y + R.h - 10, { size: 11.4, family: 'body', color: 'rgba(212,227,246,0.56)' });
+  D.text(ctx, 'Paylaşımlı koaksiyel: komşu yoğunluğu ve saat zirvesi hızı etkiler.', R.x + 22, R.y + R.h - 10, { size: 11.4, family: 'body', color: 'rgba(212,227,246,0.56)' });
 
   // Alt: karşılaştırma kartları
   const cards = [
@@ -316,25 +326,24 @@ function scene4(E) {
   const L = { x: 44, y: 214, w: 600, h: 546 };
   D.panel(ctx, L.x, L.y, L.w, L.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'KOAKSİYEL KABLO — ALAN İÇERİDE HAPSOLUR', L.x + 22, L.y + 28, { size: 10.6, family: 'mono', weight: 600, color: a, ls: 1.0 });
-  // kesit (üstte büyük)
-  const ccx = L.x + 300, ccy = L.y + 186;
+  // kesit (üstte büyük — etiketler panel içinde kalır)
+  const ccx = L.x + 286, ccy = L.y + 186;
   // dış kılıf
   D.circle(ctx, ccx, ccy, 124, { fill: '#0c1626', stroke: '#4b5a70', lw: 9 });
   // örgü ekran
   D.circle(ctx, ccx, ccy, 106, { stroke: withAlpha(a, 0.75), lw: 10, dash: [4, 4] });
-  D.circle(ctx, ccx, ccy, 94, { fill: '#0a1322', stroke: 'rgba(255,255,255,0.12)', lw: 1.4 });
-  // dielektrik
-  D.circle(ctx, ccx, ccy, 62, { fill: 'rgba(255,255,255,0.035)', stroke: 'rgba(255,255,255,0.14)', lw: 1.4 });
+  // dielektrik (iç iletken ile ekran arası kesintisiz yalıtkan)
+  D.circle(ctx, ccx, ccy, 94, { fill: '#0c1628', stroke: 'rgba(255,255,255,0.14)', lw: 1.4 });
   D.circle(ctx, ccx, ccy, 14, { fill: '#e0a35a', stroke: '#ffe0b5', lw: 2.4 });
   // E radyal, B halkasal
-  for (let i = 0; i < 12; i++) { const ang = (i / 12) * TAU; D.arrow(ctx, ccx + Math.cos(ang) * 18, ccy + Math.sin(ang) * 18, ccx + Math.cos(ang) * 80, ccy + Math.sin(ang) * 80, { color: withAlpha(AM, 0.5), lw: 1.5, head: 6 }); }
-  for (let k = 0; k < 3; k++) { ctx.save(); ctx.strokeStyle = withAlpha(VI, 0.6); ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 22; ctx.beginPath(); ctx.arc(ccx, ccy, 34 + k * 17, 0, TAU); ctx.stroke(); ctx.restore(); }
+  for (let i = 0; i < 12; i++) { const ang = (i / 12) * TAU; D.arrow(ctx, ccx + Math.cos(ang) * 18, ccy + Math.sin(ang) * 18, ccx + Math.cos(ang) * 86, ccy + Math.sin(ang) * 86, { color: withAlpha(AM, 0.5), lw: 1.5, head: 6 }); }
+  for (let k = 0; k < 3; k++) { ctx.save(); ctx.strokeStyle = withAlpha(VI, 0.6); ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 22; ctx.beginPath(); ctx.arc(ccx, ccy, 34 + k * 19, 0, TAU); ctx.stroke(); ctx.restore(); }
   // etiket çizgileri
-  const lab = (tx, ty, lx, ly, s, c) => { D.line(ctx, tx, ty, lx, ly, { color: withAlpha(c, 0.6), lw: 1.3 }); D.circle(ctx, tx, ty, 3.5, { fill: c }); D.text(ctx, s, lx + (lx > ccx ? 8 : -8), ly + 4, { size: 11.5, family: 'mono', weight: 600, color: c, align: lx > ccx ? 'left' : 'right' }); };
-  lab(ccx + 92, ccy - 70, ccx + 160, ccy - 92, 'ekran (örgü + folyo)', a);
-  lab(ccx + 44, ccy + 60, ccx + 160, ccy + 96, 'dielektrik (PE)', '#d7e3f5');
-  lab(ccx, ccy, ccx - 168, ccy - 82, 'iç iletken (AWG)', '#ffd9a8');
-  lab(ccx - 88, ccy - 86, ccx - 168, ccy - 110, 'dış kılıf', '#9db0c8');
+  const lab = (tx, ty, lx, ly, s, c) => { D.line(ctx, tx, ty, lx, ly, { color: withAlpha(c, 0.6), lw: 1.3 }); D.circle(ctx, tx, ty, 3.5, { fill: c }); D.text(ctx, s, lx + (lx > ccx ? 6 : -6), ly + 4, { size: 11, family: 'mono', weight: 600, color: c, align: lx > ccx ? 'left' : 'right' }); };
+  lab(ccx + 84, ccy - 65, ccx + 146, ccy - 92, 'ekran (örgü+folyo)', a);
+  lab(ccx + 48, ccy + 60, ccx + 146, ccy + 96, 'dielektrik (PE)', '#d7e3f5');
+  lab(ccx, ccy, ccx - 154, ccy - 78, 'iç iletken', '#ffd9a8');
+  lab(ccx - 88, ccy - 86, ccx - 154, ccy - 110, 'dış kılıf', '#9db0c8');
   // alt bilgi kartları
   const info = [['EMPEDANS', '50 Ω (RF test) · 75 Ω (video/kablo)'], ['ALAN', 'E radyal + B halkasal → TEM modu, dışarı sızıntı az'], ['DERİ ETKİSİ', 'Yüksek frekansta akım yüzeyde akar → zayıflama ∝ √f']];
   info.forEach(([k, v], i) => {
@@ -363,24 +372,28 @@ function scene4(E) {
   D.text(ctx, 'DC/DC', pd.x + 76, pd.y + 92, { size: 16, family: 'mono', weight: 600, color: GR, align: 'center' });
   D.text(ctx, 'yük →', pd.x + 76, pd.y + 116, { size: 12, family: 'mono', color: 'rgba(222,238,252,0.8)', align: 'center' });
   D.text(ctx, 'veri', pd.x + 76, pd.y + 146, { size: 12, family: 'mono', weight: 600, color: CY, align: 'center' });
-  // kablo çiftleri ve trafolar
+  // kablo çiftleri ve merkez kademeli trafolar: AYNI çiftlerde hem DC 54V (PSE→PD) hem çift yönlü AC veri (↔)!
   const wireY = [R.y + 96, R.y + 118, R.y + 144, R.y + 166];
-  const midX0 = pse.x + pse.w + 26, midX1 = pd.x - 26;
-  wireY.forEach((yy, i) => D.line(ctx, midX0, yy, midX1, yy, { color: i < 2 ? withAlpha(AM, 0.35) : withAlpha(CY, 0.35), lw: 2.2 }));
-  // basit trafo gösterimi: iki bobin
-  [pse.x + pse.w + 8, pd.x - 8].forEach((x) => { for (let k = 0; k < 2; k++) D.circle(ctx, x, R.y + 108 + k * 46, 10, { stroke: withAlpha(AM, 0.55), lw: 1.8 }); });
-  D.text(ctx, 'trafolar DC’yi veriden ayırır (merkez kademe)', R.x + R.w / 2, R.y + 210, { size: 11, family: 'mono', color: 'rgba(212,227,246,0.62)', align: 'center' });
-  // paket ve güç akışı (güç PSE → PD yönünde!)
-  for (let k = 0; k < 5; k++) {
-    const s = mod(t * 0.42 + k / 5, 1), px = lerp(midX0, midX1, s), py = wireY[2 + (k % 2)];
-    D.glowDot(ctx, px, py, 3.2, CY, 10, Math.min(1, s * 8, (1 - s) * 8) * 0.9);
+  const txL = pse.x + pse.w + 18, txR = pd.x - 18;
+  // PSE/PD iç bağlantıları → trafo merkez kademe → hat telleri (kopukluk yok!)
+  [R.y + 107, R.y + 155].forEach((ty) => {
+    D.line(ctx, pse.x + pse.w, ty, txL - 10, ty, { color: withAlpha(AM, 0.65), lw: 2 });
+    D.line(ctx, txR + 10, ty, pd.x, ty, { color: withAlpha(AM, 0.65), lw: 2 });
+    D.circle(ctx, txL, ty, 11, { fill: '#0b1424', stroke: withAlpha(AM, 0.72), lw: 2 });
+    D.circle(ctx, txR, ty, 11, { fill: '#0b1424', stroke: withAlpha(AM, 0.72), lw: 2 });
+  });
+  wireY.forEach((yy) => D.line(ctx, txL + 10, yy, txR - 10, yy, { color: 'rgba(180,224,242,0.36)', lw: 2.2 }));
+  D.text(ctx, 'merkez kademe trafoları: aynı çiftte ortak mod DC + diferansiyel AC', R.x + R.w / 2, R.y + 216, { size: 10.4, family: 'mono', color: 'rgba(212,227,246,0.62)', align: 'center', maxWidth: 480 });
+  // AYNI çiftlerde hem DC güç (PSE→PD, amber) hem çift yönlü AC veri (↔, cyan)
+  for (let k = 0; k < 4; k++) {
+    const sF = mod(t * 0.44 + k / 4, 1);
+    const dir = k % 2 === 0 ? sF : 1 - sF;
+    D.glowDot(ctx, lerp(txL + 12, txR - 12, dir), wireY[k], 3.1, CY, 10, Math.min(1, sF * 8, (1 - sF) * 8) * 0.92);
+    const sP = mod(t * 0.24 + k / 4, 1);
+    D.glowDot(ctx, lerp(txL + 12, txR - 12, sP), wireY[k], 4.2, AM, 12, Math.min(1, sP * 6, (1 - sP) * 6) * 0.85);
   }
-  for (let k = 0; k < 3; k++) {
-    const s = mod(t * 0.25 + k / 3, 1), px = lerp(midX0, midX1, s), py = wireY[k % 2];
-    D.glowDot(ctx, px, py, 4.2, AM, 12, Math.min(1, s * 6, (1 - s) * 6) * 0.88);
-  }
-  D.text(ctx, 'güç (DC 54 V) →', midX0 + 6, wireY[0] - 16, { size: 10.5, family: 'mono', weight: 600, color: AM });
-  D.text(ctx, 'veri (AC diferansiyel) ↔', midX1 - 6, wireY[3] + 20, { size: 10.5, family: 'mono', weight: 600, color: CY, align: 'right' });
+  D.text(ctx, 'DC 54 V (ortak mod) →', txL + 14, wireY[0] - 16, { size: 10.5, family: 'mono', weight: 600, color: AM });
+  D.text(ctx, 'AC veri (diferansiyel) ↔', txR - 14, wireY[3] + 20, { size: 10.5, family: 'mono', weight: 600, color: CY, align: 'right' });
   // PoE tablosu
   const poe = [['802.3af', '15,4 W', '12,95 W'], ['802.3at', '30 W', '25,5 W'], ['802.3bt Tip 3', '60 W', '51 W'], ['802.3bt Tip 4', '90 W', '71,3 W']];
   poe.forEach(([n, pseW, pdW], i) => {
@@ -397,13 +410,18 @@ function scene4(E) {
   const tx0 = T.x + 44, tx1 = T.x + T.w - 30, tyb = T.y + T.h - 44, tyc = T.y + 150, tw = tx1 - tx0;
   D.line(ctx, tx0, tyc, tx1, tyc, { color: 'rgba(255,255,255,0.14)', lw: 1.2 });
   D.line(ctx, tx0, tyb, tx1, tyb, { color: 'rgba(255,255,255,0.2)', lw: 1.2 });
-  // giden darbe + yansıma
-  const bump = (cx2, amp2, w2, col) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath(); for (let i = -40; i <= 40; i++) { const xx = cx2 + i * 1.4; const yy = tyc - amp2 * Math.exp(-(i * i) / (w2 * w2 * 0.35)); if (i === -40) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); } ctx.stroke(); ctx.restore(); };
+  // canlı giden darbe + arızadan yansıma animasyonu
+  const rX = tx0 + 50 + tw * 0.52;
+  const sweep = mod(t * 0.35, 1);
+  const bump = (cx2, amp2, w2, col, al = 1) => { ctx.save(); ctx.globalAlpha *= al; ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath(); for (let i = -40; i <= 40; i++) { const xx = cx2 + i * 1.4; const yy = tyc - amp2 * Math.exp(-(i * i) / (w2 * w2 * 0.35)); if (i === -40) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); } ctx.stroke(); ctx.restore(); };
   bump(tx0 + 50, 46, 20, CY);
   D.text(ctx, 'giden darbe', tx0 + 50, tyc - 56, { size: 11, family: 'mono', weight: 600, color: CY, align: 'center' });
-  const rX = tx0 + 50 + tw * 0.52;
   bump(rX, 26, 24, AM);
   D.text(ctx, 'yansıma (açık devre: +)', rX, tyc - 36, { size: 11, family: 'mono', weight: 600, color: AM, align: 'center' });
+  // tarama noktası (giden ve dönen darbe üzerinde canlı nabız)
+  const scanX = lerp(tx0, tx1, sweep);
+  const scanAmp = 46 * Math.exp(-Math.pow((scanX - (tx0 + 50)) / 18, 2)) + 26 * Math.exp(-Math.pow((scanX - rX) / 21, 2));
+  D.glowDot(ctx, scanX, tyc - scanAmp, 4, sweep < 0.38 ? CY : AM, 12, 0.92);
   D.line(ctx, rX, tyc + 8, rX, tyb, { color: withAlpha(AM, 0.45), lw: 1.4, dash: [4, 4] });
   D.text(ctx, 't = 1,0 µs', rX + 8, tyb - 8, { size: 11, family: 'mono', weight: 600, color: AM });
   D.text(ctx, 'zaman →', tx1, tyb + 18, { size: 10.5, family: 'mono', color: 'rgba(206,222,244,0.5)', align: 'right' });
@@ -411,16 +429,25 @@ function scene4(E) {
   D.panel(ctx, T.x + T.w - 216, T.y + 44, 196, 30, { fill: 'rgba(8,13,24,0.82)', stroke: 'rgba(255,255,255,0.08)', r: 9 });
   D.text(ctx, 'polarite: açık + / kısa −', T.x + T.w - 118, T.y + 63, { size: 10.2, family: 'mono', color: 'rgba(222,236,252,0.74)', align: 'center' });
 
-  // Sağ alt sağ: EMC/EMI
+  // Sağ alt sağ: EMC/EMI (ferrit ve ekran sonrası kablo temiz yeşile döner!)
   const M = { x: 1208, y: 524, w: 348, h: 236 };
   D.panel(ctx, M.x, M.y, M.w, M.h, { fill: 'rgba(5,10,20,0.56)', stroke: 'rgba(255,255,255,0.085)', r: 20 });
   D.text(ctx, 'EMC / EMI — GÜRÜLTÜYÜ DİZGİNLEMEK', M.x + 20, M.y + 28, { size: 10.4, family: 'mono', weight: 600, color: a, ls: 0.85 });
-  // yayılan gürültü ve bastırma görseli
-  const my = M.y + 84, mx0 = M.x + 26, mx1 = M.x + M.w - 26;
-  D.line(ctx, mx0, my, mx1, my, { color: withAlpha(RED, 0.6), lw: 2.4 });
-  for (let k = 0; k < 3; k++) { ctx.save(); ctx.globalAlpha = 0.5 - k * 0.12; ctx.strokeStyle = RED; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(mx0 + 54, my, 12 + k * 9 + mod(t * 12, 9), -0.85, 0.85); ctx.stroke(); ctx.restore(); }
-  D.text(ctx, 'yayılan emisyon', mx0 + 54, M.y + 50, { size: 10, family: 'mono', weight: 600, color: '#ffb1a8', align: 'center' });
-  // ferrit boncuk + ekran
+  const my = M.y + 88, mx0 = M.x + 24, mx1 = M.x + M.w - 24;
+  // gürültülü bölüm (sol) → ferrit → ekran → temiz bölüm (sağ)
+  D.line(ctx, mx0, my, mx0 + 132, my, { color: withAlpha(RED, 0.78), lw: 2.6 });
+  D.line(ctx, mx0 + 150, my, mx0 + 178, my, { color: withAlpha(AM, 0.72), lw: 2.4 });
+  D.line(ctx, mx0 + 252, my, mx1, my, { color: withAlpha(GR, 0.85), lw: 2.6 });
+  D.glowDot(ctx, lerp(mx0 + 254, mx1, mod(t * 0.7, 1)), my, 3, GR, 8, 0.9);
+  for (let k = 0; k < 3; k++) {
+    ctx.save(); ctx.globalAlpha = 0.52 - k * 0.14; ctx.strokeStyle = RED; ctx.lineWidth = 1.7;
+    const rr = 10 + k * 8 + mod(t * 10, 8);
+    ctx.beginPath(); ctx.arc(mx0 + 58, my, rr, -Math.PI * 0.85, -Math.PI * 0.15); ctx.stroke();
+    ctx.beginPath(); ctx.arc(mx0 + 58, my, rr, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+    ctx.restore();
+  }
+  D.text(ctx, 'emisyon', mx0 + 58, M.y + 52, { size: 9.8, family: 'mono', weight: 600, color: '#ffb1a8', align: 'center' });
+  D.text(ctx, 'temiz', mx1 - 14, M.y + 72, { size: 9.6, family: 'mono', weight: 600, color: GR, align: 'center' });
   D.roundRect(ctx, mx0 + 128, my - 12, 22, 24, 6); ctx.fillStyle = '#27344a'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
   D.roundRect(ctx, mx0 + 176, my - 13, 76, 26, 5); ctx.fillStyle = 'rgba(73,198,184,0.2)'; ctx.fill(); ctx.strokeStyle = CY; ctx.lineWidth = 2; ctx.stroke();
   D.text(ctx, 'ekran', mx0 + 214, my + 1, { size: 10.8, family: 'mono', weight: 600, color: CY, align: 'center', baseline: 'middle' });

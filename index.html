@@ -87,22 +87,23 @@
         <main class="workspace">
           <div class="stage-wrap">
             <div class="stage-bg-glow" aria-hidden="true"></div>
-            <div class="stage-frame" id="stage-frame">
-              <canvas id="stage-canvas" width="1600" height="900" aria-label="Animasyonlu ders sahnesi"></canvas>
-              <div class="frame-grain" aria-hidden="true"></div>
+            <div class="stage-stack">
+              <div class="stage-frame" id="stage-frame">
+                <canvas id="stage-canvas" width="1600" height="900" aria-label="Animasyonlu ders sahnesi"></canvas>
+                <div class="frame-grain" aria-hidden="true"></div>
 
-              <div id="captions" class="captions" aria-live="off"></div>
+                <div id="chapter-announce" class="chapter-announce" aria-hidden="true">
+                  <div class="ann-no" id="ann-no">01</div>
+                  <div class="ann-kicker" id="ann-kicker">BÖLÜM</div>
+                  <div class="ann-title" id="ann-title">Sinyalin Grameri</div>
+                  <div class="ann-line"></div>
+                  <div class="ann-sub" id="ann-sub"></div>
+                </div>
 
-              <div id="chapter-announce" class="chapter-announce" aria-hidden="true">
-                <div class="ann-no" id="ann-no">01</div>
-                <div class="ann-kicker" id="ann-kicker">BÖLÜM</div>
-                <div class="ann-title" id="ann-title">Sinyalin Grameri</div>
-                <div class="ann-line"></div>
-                <div class="ann-sub" id="ann-sub"></div>
+                <div id="end-card" class="end-card" aria-hidden="true"></div>
+                <div id="stage-toast" class="stage-toast" role="status"></div>
               </div>
-
-              <div id="end-card" class="end-card" aria-hidden="true"></div>
-              <div id="stage-toast" class="stage-toast" role="status"></div>
+              <div id="captions" class="captions" aria-live="off"></div>
             </div>
           </div>
 

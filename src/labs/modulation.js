@@ -4,11 +4,26 @@ import { labHeader, setupCanvas, labBg, ctlSlider, ctlSeg, readoutHtml, labTip, 
 
 const BITS = [1, 0, 1, 1];
 const Rb = 4; // bit/s (görsel normalize zaman)
-const NOISE = Array.from({ length: 1024 }, (_, i) => D.rand(i * 2.13 + 9.4) * 2 - 1);
+// Box-Muller Gauss gürültü tablosu (birim varyans, σ = 1)
+const NOISE = Array.from({ length: 1024 }, (_, i) => {
+  const u1 = Math.max(1e-7, D.rand(i * 2.13 + 9.4)), u2 = D.rand(i * 5.71 + 3.17);
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(D.TAU * u2);
+});
 const noiseAt = (x) => {
   const i = Math.floor(x), f = x - i;
-  return NOISE[((i % 1024) + 1024) % 1024] * (1 - f) + NOISE[(((i + 1) % 1024) + 1024) % 1024] * f;
+  const a = NOISE[((i % 1024) + 1024) % 1024], b = NOISE[(((i + 1) % 1024) + 1024) % 1024];
+  return (a * (1 - f) + b * f) / Math.sqrt((1 - f) * (1 - f) + f * f);
 };
+// FSK için s = 0'dan itibaren analitik sürekli faz integrali (sol kenarda faz sıçraması olmaz!)
+const BIT_PREFIX = [0, 1, 0, 1]; // BITS = [1,0,1,1] → [+1,-1,+1,+1] kümülatif toplamları; periyot toplamı = +2
+function fskPhase(s, fc, df) {
+  const k = Math.floor(s * Rb);
+  const rem = s - k / Rb;
+  const q = Math.floor(k / 4);
+  const r = ((k % 4) + 4) % 4;
+  const integSign = (q * 2 + BIT_PREFIX[r]) / Rb + (BITS[r] ? 1 : -1) * rem;
+  return D.TAU * (fc * s + 0.5 * df * integSign);
+}
 const bitAt = (s) => BITS[((Math.floor(s * Rb) % BITS.length) + BITS.length) % BITS.length];
 const sinc = (x) => (Math.abs(x) < 1e-8 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x));
 const besselJ = (n, x) => {
@@ -134,11 +149,12 @@ export function render(root, meta) {
     }
     D.text(ctx, 'f_c', cx, baseY + 20, { size: 11, family: 'mono', color: 'rgba(208,224,246,0.5)', align: 'center' });
     const maxH = baseY - topY;
+    let specSpan = 6;
     if (type === 'am' || type === 'fm') {
-      let span, lines = [];
+      let lines = [];
       if (type === 'am') {
-        span = Math.max(st.fm * 3.2, 5);
-        const scale = halfW / span;
+        specSpan = Math.max(st.fm * 3.2, 5);
+        const scale = halfW / specSpan;
         const hC = maxH * 0.78;
         const hS = hC * Math.min(1.1, info.m / 2);
         lines = [
@@ -148,8 +164,8 @@ export function render(root, meta) {
         ].map((o) => ({ ...o, x: cx + o.dx * scale }));
       } else {
         const K = Math.min(9, Math.ceil(info.beta + 2.5));
-        span = Math.max(st.fm * (K + 0.8), 7);
-        const scale = halfW / span;
+        specSpan = Math.max(st.fm * (K + 0.8), 7);
+        const scale = halfW / specSpan;
         let raw = [];
         let maxAbs = 0;
         for (let k = -K; k <= K; k++) { const v = Math.abs(besselJ(Math.abs(k), info.beta)); raw.push({ k, v }); maxAbs = Math.max(maxAbs, v); }
@@ -168,22 +184,26 @@ export function render(root, meta) {
         D.circle(ctx, o.x, baseY - Math.max(3, o.p), 3.2, { fill: o.c });
       });
     } else {
-      const span = type === 'fsk' ? info.df / 2 * 0.9 + Rb * 2.2 : Rb * 2.8;
-      const scale = halfW / Math.max(span, 1);
+      specSpan = type === 'fsk' ? info.df / 2 + Rb * 2.2 : Rb * 2.8;
       const centers = type === 'fsk' ? [{ f: -info.df / 2, c: accent }, { f: info.df / 2, c: accent2 }] : [{ f: 0, c: accent2 }];
-      centers.forEach((ctr, ci) => {
+      centers.forEach((ctr) => {
         D.plot(ctx, (u) => {
-          const df = (u * 2 - 1) * span;
-          const rel = (df + ctr.f) / Rb;
-          const mag = Math.abs(sinc(rel)) * 0.92;
+          const df = (u * 2 - 1) * specSpan;
+          const rel = (df - ctr.f) / Rb;
+          const mag = Math.abs(sinc(rel)) * 0.84;
           return -mag;
         }, { x: cx - halfW, y: baseY - 4, w: halfW * 2, amp: maxH * 0.8, color: ctr.c, lw: 2.2, alpha: type === 'fsk' ? 0.9 : 1, samples: 180, glow: 8 });
       });
-      // f_c işareti
-      D.line(ctx, cx, baseY, cx, baseY - 8, { color: 'rgba(255,255,255,0.4)', lw: 1.2, dash: [3, 4] });
+      // ASK / OOK: DC bileşen nedeniyle f_c'de ayrık taşıyıcı çizgisi bulunur
+      if (type === 'ask') {
+        D.line(ctx, cx, baseY, cx, baseY - maxH * 0.86, { color: amber, lw: 2.8 });
+        D.circle(ctx, cx, baseY - maxH * 0.86, 3.2, { fill: amber });
+      } else {
+        D.line(ctx, cx, baseY, cx, baseY - 8, { color: 'rgba(255,255,255,0.4)', lw: 1.2, dash: [3, 4] });
+      }
     }
-    // Bant genişliği oku
-    const arrowW = Math.min(halfW * 1.65, 160);
+    // Bant genişliği oku (gerçek spektrum ölçeğine bağlı!)
+    const arrowW = D.clamp((info.bw / (2 * specSpan)) * (halfW * 2), 28, halfW * 1.92);
     D.line(ctx, cx - arrowW / 2, baseY + 40, cx + arrowW / 2, baseY + 40, { color: amber, lw: 1.6 });
     D.line(ctx, cx - arrowW / 2, baseY + 35, cx - arrowW / 2, baseY + 45, { color: amber, lw: 1.6 });
     D.line(ctx, cx + arrowW / 2, baseY + 35, cx + arrowW / 2, baseY + 45, { color: amber, lw: 1.6 });
@@ -197,7 +217,7 @@ export function render(root, meta) {
     const accent = '#4fd1e3', accent2 = '#9a8cff', amber = '#fbbf24';
     const sStart = -t * 0.34;
     const NS = 520;
-    const noiseAmp = 0.62 * Math.pow(10, -st.snr / 20);
+    const noiseSigma = Math.SQRT1_2 * Math.pow(10, -st.snr / 20);
 
     // Readout'lar
     ro('ro-mod', info.mod);
@@ -212,7 +232,7 @@ export function render(root, meta) {
     D.text(ctx, type === 'am' || type === 'fm' ? `x(t) = cos(2π·${fmtNum(st.fm, 1)}·t)` : 'bit dizisi:  1  0  1  1   (4 bit/s)', A.x + A.w - 18, A.y + 25, { size: 12, family: 'mono', color: 'rgba(212,227,247,0.62)', align: 'right' });
     const ax0 = A.x + 26, ax1 = A.x + A.w - 26, aw = ax1 - ax0, amc = A.y + 88, amAmp = 38;
     D.line(ctx, ax0, amc, ax1, amc, { color: 'rgba(255,255,255,0.1)', lw: 1 });
-    D.plot(ctx, (u) => baseband(type, sStart + u, st), { x: ax0, y: amc, w: aw, amp: amAmp, color: amber, lw: 2.6, samples: NS, glow: 8 });
+    D.plot(ctx, (u) => baseband(type, sStart + u, st), { x: ax0, y: amc, w: aw, amp: -amAmp, color: amber, lw: 2.6, samples: NS, glow: 8 });
     if (type !== 'am' && type !== 'fm') {
       // bit sınırları ve etiketleri
       const first = Math.floor(sStart * Rb), last = Math.floor((sStart + 1) * Rb);
@@ -244,9 +264,9 @@ export function render(root, meta) {
         if (xb > bx0 + 3 && xb < bx1 - 3) D.line(ctx, xb, byc - 96, xb, byc + 96, { color: 'rgba(255,255,255,0.09)', lw: 1, dash: [4, 6] });
       }
     }
-    // Zarf (AM) veya sabit zarf (FM) kılavuzları
+    // Zarf (AM) veya sabit zarf (FM) kılavuzları (amp negatif: +1 yukarı)
     if (type === 'am') {
-      const plotEnv = (sign) => D.plot(ctx, (u) => sign * info.scale * (1 + info.m * Math.cos(D.TAU * st.fm * (sStart + u))), { x: bx0, y: byc, w: bw, amp: bAmp, color: info.over ? '#ff7a6b' : amber, lw: 1.7, dash: [5, 5], alpha: 0.8, samples: 260 });
+      const plotEnv = (sign) => D.plot(ctx, (u) => sign * info.scale * (1 + info.m * Math.cos(D.TAU * st.fm * (sStart + u))), { x: bx0, y: byc, w: bw, amp: -bAmp, color: info.over ? '#ff7a6b' : amber, lw: 1.7, dash: [5, 5], alpha: 0.8, samples: 260 });
       plotEnv(1); plotEnv(-1);
     } else if (type === 'fm' || type === 'fsk') {
       D.line(ctx, bx0, byc - bAmp * 0.96, bx1, byc - bAmp * 0.96, { color: 'rgba(154,140,255,0.42)', lw: 1.4, dash: [5, 6] });
@@ -256,10 +276,7 @@ export function render(root, meta) {
       D.line(ctx, bx0, byc - bAmp * 0.94, bx1, byc - bAmp * 0.94, { color: 'rgba(154,140,255,0.32)', lw: 1.3, dash: [5, 6] });
       D.line(ctx, bx0, byc + bAmp * 0.94, bx1, byc + bAmp * 0.94, { color: 'rgba(154,140,255,0.32)', lw: 1.3, dash: [5, 6] });
     }
-    // Sinyal (FSK'da faz birikimli)
-    let phase = 0;
-    const du = 1 / NS;
-    let prevF = st.fc + (bitAt(sStart) ? 0.5 : -0.5) * (info.df || 0);
+    // Sinyal (FSK'da analitik sürekli faz; AWGN gerçek RMS σ ile kalibre)
     const plotWave = (fn) => {
       ctx.save();
       ctx.strokeStyle = accent; ctx.lineWidth = 2.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -277,14 +294,9 @@ export function render(root, meta) {
     };
     plotWave((u) => {
       const s = sStart + u;
-      let integ = 0;
-      if (type === 'fsk') {
-        const f = st.fc + (bitAt(s) ? 0.5 : -0.5) * info.df;
-        if (u > 0) phase += D.TAU * ((prevF + f) / 2) * du;
-        prevF = f; integ = phase;
-      }
+      const integ = type === 'fsk' ? fskPhase(s, st.fc, info.df) : null;
       const v = modulated(type, s, st, info, integ);
-      const nz = noiseAmp * 0.55 * noiseAt(u * 900 + t * 180);
+      const nz = noiseSigma * noiseAt(u * 900 + t * 180);
       return D.clamp(v + nz, -1.18, 1.18);
     });
     if (info.over) {
